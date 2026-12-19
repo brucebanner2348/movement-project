@@ -1,0 +1,12 @@
+*.bak*
+*.exe
+*.bin
+*.zip
+EDIT00000000*
+cache/
+out/
+dist/
+build/
+.build_venv/
+__pycache__/
+*.pyc

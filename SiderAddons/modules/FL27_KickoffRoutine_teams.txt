@@ -1,0 +1,15 @@
+# FL27_KickoffRoutine team & distance config
+# Add one FL27/PES2021 Team ID per line (comments after # are ignored).
+# Press [Home] in Sider overlay to reload this file live without restarting FL27.
+# Press [End] in Sider overlay to cycle launch power (1.00 -> 1.15 -> 1.28 -> 1.40 -> 1.55).
+# Optional settings:
+power=1.28
+target_inset=1.5
+target_out=0.6
+
+# Confirmed / popularized real-world users of the corner-flag kickoff routine:
+114 # Paris Saint-Germain (popularized under Luis Enrique)
+181 # Olympique Lyonnais (credited by Luis Enrique as inspiration)
+8   # France (international adoption)
+32  # Morocco (international adoption)
+39  # United States (international adoption)

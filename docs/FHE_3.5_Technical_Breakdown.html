@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreeHeartEngine Organic 3.5 — Technical Breakdown</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-alt: #1c232d;
+    --border: #2d3643;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --amber: #d29922;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --code-bg: #0a0e14;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    display: flex;
+    min-height: 100vh;
+  }
+  nav.sidebar {
+    width: 268px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  nav.sidebar h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin: 0 0 4px;
+  }
+  nav.sidebar .meta {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  nav.sidebar a {
+    display: block;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    margin-bottom: 2px;
+  }
+  nav.sidebar a:hover {
+    color: var(--text);
+    background: var(--panel-alt);
+  }
+  nav.sidebar .sub { padding-left: 18px; font-size: 12px; }
+  main {
+    flex: 1;
+    max-width: 1120px;
+    padding: 28px 36px 80px;
+    margin: 0 auto;
+    min-width: 0;
+  }
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+  }
+  header.hero h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  header.hero p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: var(--text);
+  }
+  .pill.ok { border-color: rgba(63,185,80,.45); color: var(--green); }
+  .pill.warn { border-color: rgba(210,153,34,.5); color: var(--amber); }
+  .pill.info { border-color: rgba(88,166,255,.45); color: var(--accent); }
+  .pill.err { border-color: rgba(248,81,73,.5); color: var(--red); }
+
+  section { margin-bottom: 38px; }
+  h2.sec {
+    font-size: 20px;
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: #f0f6fc;
+  }
+  h3 { font-size: 15px; margin: 18px 0 8px; color: var(--accent); }
+  p { margin: 0 0 12px; font-size: 14px; }
+  ul { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+  li { margin-bottom: 5px; }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .card .v { font-size: 20px; font-weight: 700; font-family: var(--mono); margin-top: 4px; }
+  .card .s { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .callout {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 14px 0;
+    font-size: 13.5px;
+  }
+  .callout.warn { border-left-color: var(--amber); }
+  .callout.err { border-left-color: var(--red); }
+  .callout.ok { border-left-color: var(--green); }
+  .callout strong { color: #f0f6fc; }
+
+  .table-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--panel-alt); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  td.mono, th.mono { font-family: var(--mono); font-size: 12px; }
+  code {
+    font-family: var(--mono);
+    font-size: 12.2px;
+    background: var(--code-bg);
+    border: 1px solid #222933;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #d2e6ff;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.2px;
+    line-height: 1.5;
+    margin: 10px 0 14px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .b-ok { background: rgba(63,185,80,.15); color: var(--green); }
+  .b-warn { background: rgba(210,153,34,.15); color: var(--amber); }
+  .b-err { background: rgba(248,81,73,.15); color: var(--red); }
+  .b-info { background: rgba(88,166,255,.15); color: var(--accent); }
+  .svg-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    margin: 12px 0 18px;
+  }
+  input.filter {
+    width: 100%;
+    max-width: 340px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 7px 11px;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  @media (max-width: 900px) {
+    body { flex-direction: column; }
+    nav.sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+    main { padding: 20px 18px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <h2>FHE Organic 3.5</h2>
+  <div class="meta">v3.5 FL27+Steam<br>2,533 lines · 100,036 B<br>SHA 5D3C7998...3ABF</div>
+  <a href="#overview">1. Overview &amp; Snapshot</a>
+  <a href="#architecture">2. Execution Architecture</a>
+  <a href="#env-rva">3. Dual-EXE RVA &amp; VTable Map</a>
+  <a href="#startup-patches">4. Startup Binary Patches</a>
+  <a href="#cpulevel">5. Dynamic CpuLevel Table</a>
+  <a href="#mentality">6. Mentality, ATI &amp; Presets</a>
+  <a href="#radar">7. Flow, Radar &amp; Adaptive Engine</a>
+  <a href="#edit-modes">8. EDIT Modes (paired / universal)</a>
+  <a href="#controls">9. Hotkeys, Overlay &amp; Data Files</a>
+  <a href="#findings">10. Audit Findings &amp; Risks</a>
+  <a href="#functions">11. Function Index</a>
+</nav>
+
+<main>
+  <header class="hero">
+    <h1>FreeHeartEngine Organic — v3.5 Technical Breakdown</h1>
+    <p>Complete engineering reference for the live <code>D:\SP Football Life 2027\SiderAddons\modules\FreeHeartEngine_Organic.lua</code> module — architecture, native hooks, formulas, offsets, telemetry logs, and open audit issues.</p>
+    <div class="pill-row">
+      <span class="pill ok">FL27 Live Verified</span>
+      <span class="pill info">Steam PES 2021 Static Verified</span>
+      <span class="pill ok">ShotAngleFreedom 6/6 Live</span>
+      <span class="pill warn">Steam Not Live-Tested</span>
+      <span class="pill err">3 Hardcoded FL27 VTables in Radar/Flow</span>
+    </div>
+  </header>
+
+  <section id="overview">
+    <h2 class="sec">1. Overview &amp; Snapshot</h2>
+    <div class="grid-4">
+      <div class="card"><div class="k">Live Module</div><div class="v">100,036 B</div><div class="s">2,533 lines · LuaJIT 2.1</div></div>
+      <div class="card"><div class="k">SHA-256</div><div class="v" style="font-size:14px;">5D3C7998...3ABF</div><div class="s">Matches Desktop FHE ZIP</div></div>
+      <div class="card"><div class="k">Database</div><div class="v">806 / 743</div><div class="s">teams.txt / presets.txt</div></div>
+      <div class="card"><div class="k">Default Mode</div><div class="v">paired</div><div class="s"><code>edit_mode="paired"</code></div></div>
+    </div>
+    <p>FreeHeartEngine Organic 3.5 is a single-file Sider Lua module combining four distinct layers on top of PES 2021 / SP Football Life 2027:</p>
+    <ul>
+      <li><strong>Match-wide difficulty tuning:</strong> dynamically writes 8 of 34 rows in the native <code>CpuLevel</code> table (leaving all 20 switch rows vanilla) using blended team drivers, match flow pulse, late urgency, and fatigue.</li>
+      <li><strong>Per-team CPU tactical arbitration:</strong> controls CPU mentality (<code>M0–M4</code>) via a guarded codecave at <code>0x4F86D7</code> / <code>0x4F8927</code> (<code>H.install35</code>) and switches CPU quick presets (<code>P1 ↔ P3</code>) via validated write buffers (<code>+0x8E08</code>).</li>
+      <li><strong>Adaptive in-match telemetry engine:</strong> samples live ball coordinates, possession zones, nearby defenders, and midfield congestion (<code>H.fluid</code>, <code>H.observe</code>, <code>H.tactic</code>) every 12 frames using a 150-sample ring buffer.</li>
+      <li><strong>Startup native patches:</strong> Legend AI unlock (<code>fix1</code> + <code>fix2</code>), division-by-zero hardware guard, 6 <code>ThinkUnitShoot</code> angle/distance gates, duel-penalty neutralizer, and 4 forward-pass distance thresholds.</li>
+    </ul>
+    <div class="callout ok">
+      <strong>Scope note:</strong> Only CPU teams receive mentality (<code>M0–M4</code>) and preset (<code>P1/P3</code>) writes. Human teams are strictly read-only. Match-wide <code>CpuLevel</code> rows and startup binary patches affect the whole match.
+    </div>
+  </section>
+
+  <section id="architecture">
+    <h2 class="sec">2. Execution Architecture</h2>
+    <p>FHE registers four Sider callbacks inside <code>M.init(ctx)</code> (L2121): <code>overlay_on</code>, <code>key_down</code>, <code>set_teams</code>, and <code>display_frame</code>. Every 12th render frame (<code>frame_counter % 12 == 0</code>, ~5 Hz at 60 fps), the main control loop runs:</p>
+
+    <div class="svg-box">
+      <svg viewBox="0 0 980 230" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff"/>
+          </marker>
+        </defs>
+        <rect x="10" y="20" width="160" height="72" rx="8" fill="#1c232d" stroke="#58a6ff"/>
+        <text x="90" y="45" fill="#e6edf3" font-size="12" font-weight="700" text-anchor="middle">M.init(ctx)</text>
+        <text x="90" y="63" fill="#8b949e" font-size="10.5" text-anchor="middle">detect_env + H.build</text>
+        <text x="90" y="78" fill="#8b949e" font-size="10.5" text-anchor="middle">load DB + 6 startup patches</text>
+
+        <line x1="170" y1="56" x2="205" y2="56" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="208" y="20" width="165" height="72" rx="8" fill="#1c232d" stroke="#3fb950"/>
+        <text x="290" y="45" fill="#e6edf3" font-size="12" font-weight="700" text-anchor="middle">display_frame / 12</text>
+        <text x="290" y="63" fill="#8b949e" font-size="10.5" text-anchor="middle">poll_match_stats()</text>
+        <text x="290" y="78" fill="#8b949e" font-size="10.5" text-anchor="middle">H.snapshot() + vtable check</text>
+
+        <line x1="373" y1="56" x2="408" y2="56" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="411" y="20" width="175" height="72" rx="8" fill="#1c232d" stroke="#bc8cff"/>
+        <text x="498" y="45" fill="#e6edf3" font-size="12" font-weight="700" text-anchor="middle">update_organic_engine()</text>
+        <text x="498" y="63" fill="#8b949e" font-size="10.5" text-anchor="middle">ATI + base M0-M4 + P1/P3</text>
+        <text x="498" y="78" fill="#8b949e" font-size="10.5" text-anchor="middle">8 CpuLevel rows (match-wide)</text>
+
+        <line x1="586" y1="56" x2="621" y2="56" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="624" y="20" width="165" height="72" rx="8" fill="#1c232d" stroke="#d29922"/>
+        <text x="706" y="45" fill="#e6edf3" font-size="12" font-weight="700" text-anchor="middle">H.fluid() → H.observe()</text>
+        <text x="706" y="63" fill="#8b949e" font-size="10.5" text-anchor="middle">ball XYZ + zone hysteresis</text>
+        <text x="706" y="78" fill="#8b949e" font-size="10.5" text-anchor="middle">150-sample ring buffer</text>
+
+        <line x1="789" y1="56" x2="824" y2="56" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="827" y="20" width="142" height="72" rx="8" fill="#1c232d" stroke="#3fb950"/>
+        <text x="898" y="45" fill="#e6edf3" font-size="12" font-weight="700" text-anchor="middle">H.tactic()</text>
+        <text x="898" y="63" fill="#8b949e" font-size="10.5" text-anchor="middle">7 trigger rules</text>
+        <text x="898" y="78" fill="#8b949e" font-size="10.5" text-anchor="middle">3-vote + 75t hold</text>
+
+        <line x1="898" y1="92" x2="898" y2="128" stroke="#58a6ff" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="590" y="132" width="379" height="78" rx="8" fill="#1c232d" stroke="#58a6ff"/>
+        <text x="780" y="156" fill="#e6edf3" font-size="12.5" font-weight="700" text-anchor="middle">H.drive(s, "h"/"a", id, level, choice)</text>
+        <text x="780" y="176" fill="#8b949e" font-size="11" text-anchor="middle">H.publish35() → cave+128 slot (valid 36 ticks) → native 0x4F86D7</text>
+        <text x="780" y="194" fill="#8b949e" font-size="11" text-anchor="middle">H.put(0x8E08) → P1/P3 (max 3 attempts; drift/override reported)</text>
+
+        <rect x="10" y="132" width="540" height="78" rx="8" fill="#11161d" stroke="#2d3643"/>
+        <text x="28" y="156" fill="#58a6ff" font-size="12" font-weight="700">Validation &amp; Safety Layer</text>
+        <text x="28" y="176" fill="#8b949e" font-size="11">• is_valid_mem() uses VirtualQuery (MBI size 48 B) before dereferencing cached registry pointers</text>
+        <text x="28" y="194" fill="#8b949e" font-size="11">• Clock stop / ball-out / replay immediately calls H.release35() and clears active cave slots</text>
+      </svg>
+    </div>
+
+    <h3>Pointer Validation &amp; Buffer Model</h3>
+    <ul>
+      <li><code>H.ref(m, off, vt, bias, size)</code> (L1071) validates: wrapper vtable equals <code>base_addr + vt</code>, active byte <code>[w+8] == 1</code>, link pointer valid (24 B), backing buffer valid (<code>bias + size</code>), and cached pointer either <code>0</code> or <code>b + bias</code>.</li>
+      <li><code>H.slot(m, side)</code> (L1099) reads <code>m + 0x1910 + 0x28 * side</code> (<code>TeamAIInfoRef</code>) and exposes read buffer <code>r = b + 4</code> and write buffer <code>w = b + 0xC148</code>, sanity-checking <code>|h.r - a.r| &gt;= 0x18280</code>, <code>level ∈ [0,4]</code>, and <code>plan ∈ [0,2]</code>.</li>
+      <li><code>H.owners(m)</code> (L1083) scans 24 controller records (stride <code>0x74</code>) at <code>m + 0x168</code> (<code>CursorInfoRef</code>) and returns a bitmask (<code>0</code>=CPUvCPU, <code>1</code>=H human, <code>2</code>=A human, <code>3</code>=HvH).</li>
+    </ul>
+  </section>
+
+  <section id="env-rva">
+    <h2 class="sec">3. Dual-EXE RVA &amp; VTable Map</h2>
+    <p>Defined in <code>ENV_CONFIGS</code> (L410–465). Every FL27 and Steam value below was verified directly against <code>FL_2027.exe</code> and <code>PES2021.exe</code> bytes (and RTTI where noted).</p>
+    <input class="filter" type="text" placeholder="Filter table (e.g. vtable, pass, fix, Gate)..." oninput="filterTable(this, 'rva-tbl')">
+    <div class="table-wrap">
+      <table id="rva-tbl">
+        <thead>
+          <tr><th>Key / Symbol</th><th class="mono">FL_2027.exe RVA</th><th class="mono">PES2021.exe RVA</th><th>Verification</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">fl_depth / st_depth</td><td class="mono">0x5FA5E3</td><td class="mono">0x5FAA23</td><td><span class="badge b-ok">Exact</span></td><td>Environment signature (5B call)</td></tr>
+          <tr><td class="mono">duel_rva</td><td class="mono">0x5032A0</td><td class="mono">0x5032D4</td><td><span class="badge b-ok">Exact</span></td><td><code>mulss xmm7, xmm9</code> (50/50 duel penalty)</td></tr>
+          <tr><td class="mono">cpulevel_getter_rva</td><td class="mono">0xA603C0</td><td class="mono">0xA60550</td><td><span class="badge b-ok">Exact</span></td><td><code>GetCpuLevelFloat</code></td></tr>
+          <tr><td class="mono">table_rva</td><td class="mono">0x2645A40</td><td class="mono">0x264AB10</td><td><span class="badge b-ok">Exact</span></td><td>34-row × 32B <code>CpuLevel</code> table</td></tr>
+          <tr><td class="mono">mgr_ptr_rva</td><td class="mono">0x36F3DC8</td><td class="mono">0x36FBFC8</td><td><span class="badge b-ok">Exact</span></td><td>Global Match Manager pointer</td></tr>
+          <tr><td class="mono">fix1_rva</td><td class="mono">0x1FCDE5D</td><td class="mono">0x1FD2BAD</td><td><span class="badge b-ok">Exact</span></td><td>Legend AI jump table relay (slot 6)</td></tr>
+          <tr><td class="mono">fix2_rva</td><td class="mono">0x1FC09D0</td><td class="mono">0x1FC5810</td><td><span class="badge b-ok">Exact</span></td><td>Legend AI dispatcher patch</td></tr>
+          <tr><td class="mono">div0_rva</td><td class="mono">0x628747</td><td class="mono">0x628B67</td><td><span class="badge b-ok">Exact 32B</span></td><td>Division-by-zero guard codecave</td></tr>
+          <tr><td class="mono">install35_rva</td><td class="mono">0x4F86D7</td><td class="mono">0x4F8927</td><td><span class="badge b-ok">Unique 28B</span></td><td>Mentality arbitration hook (<code>mov rcx,[rdi+0x6d50]</code>)</td></tr>
+          <tr><td class="mono">owners_vt (m+0x168)</td><td class="mono">0x2597558</td><td class="mono">0x259C638</td><td><span class="badge b-ok">RTTI</span></td><td><code>CursorInfoRef@registry@match@@</code></td></tr>
+          <tr><td class="mono">slot_vt (m+0x1910)</td><td class="mono">0x2596CD8</td><td class="mono">0x259BDB8</td><td><span class="badge b-ok">RTTI</span></td><td><code>TeamAIInfoRef@registry@match@@</code></td></tr>
+          <tr><td class="mono">state_vt (m+0x258)</td><td class="mono">0x25969B8</td><td class="mono">0x259BA98</td><td><span class="badge b-ok">RTTI</span></td><td><code>MatchInfoRef@registry@match@@</code></td></tr>
+          <tr><td class="mono">pass_sites [1] 1.5→2.5f</td><td class="mono">0x2125E02 → 0x259BDE4</td><td class="mono">0x212AAA2 → 0x25A0EC4</td><td><span class="badge b-ok">Exact</span></td><td>Forward pass RIP-rel float redirect</td></tr>
+          <tr><td class="mono">pass_sites [2] 5.0→6.0f</td><td class="mono">0x21262B4 → 0x259BDEC</td><td class="mono">0x212AF54 → 0x25A0ECC</td><td><span class="badge b-ok">Exact</span></td><td>Forward pass RIP-rel float redirect</td></tr>
+          <tr><td class="mono">pass_sites [3] 8.0→9.0f</td><td class="mono">0x212626D → 0x259D60C</td><td class="mono">0x212AF0D → 0x25A26EC</td><td><span class="badge b-ok">Exact</span></td><td>Forward pass RIP-rel float redirect</td></tr>
+          <tr><td class="mono">pass_sites [4] 3.0→4.5f</td><td class="mono">0x21262FE → 0x25A1FF4</td><td class="mono">0x212AF9E → 0x25A70D4</td><td><span class="badge b-ok">Exact</span></td><td>Inner projected pass radius</td></tr>
+          <tr><td class="mono">Gate1_dot064</td><td class="mono">0x21215CC</td><td class="mono">0x212626C</td><td><span class="badge b-ok">Live 6/6</span></td><td><code>0.64</code> (50.2°) → <code>0.30</code> (72.5°)</td></tr>
+          <tr><td class="mono">Gate2a_dot081</td><td class="mono">0x2121861</td><td class="mono">0x2126501</td><td><span class="badge b-ok">Live 6/6</span></td><td><code>0.81</code> (35.9°) → <code>0.3827</code> (67.5°)</td></tr>
+          <tr><td class="mono">Gate2b_dot081</td><td class="mono">0x212202C</td><td class="mono">0x2126CCC</td><td><span class="badge b-ok">Live 6/6</span></td><td><code>0.81</code> (35.9°) → <code>0.3827</code> (67.5°)</td></tr>
+          <tr><td class="mono">Gate3_dist16</td><td class="mono">0x2121DEE</td><td class="mono">0x2126A8E</td><td><span class="badge b-ok">Live 6/6</span></td><td><code>16.0m</code> → <code>26.0m</code></td></tr>
+          <tr><td class="mono">Gate4_ang40</td><td class="mono">0x2121EB0</td><td class="mono">0x2126B50</td><td><span class="badge b-ok">Live 6/6</span></td><td><code>40.0°</code> → <code>67.5°</code></td></tr>
+          <tr><td class="mono">Gate5_ang70</td><td class="mono">0x2121CBF</td><td class="mono">0x212695F</td><td><span class="badge b-ok">Live 6/6</span></td><td><code>70.0°</code> → <code>82.0°</code></td></tr>
+          <tr><td class="mono">H.fluid ball_vt (0x28)</td><td class="mono">0x259AFB0</td><td class="mono">0x25A0090*</td><td><span class="badge b-err">Hardcoded</span></td><td>*Steam value verified separately, NOT in ENV_CONFIGS yet</td></tr>
+          <tr><td class="mono">H.fluid ai_vt (0x2950)</td><td class="mono">0x259D590</td><td class="mono">TBD</td><td><span class="badge b-err">Hardcoded</span></td><td>Line 2387 hardcoded to FL27 vtable</td></tr>
+          <tr><td class="mono">H.observe pm_vt (0x1DC0)</td><td class="mono">0x259B150</td><td class="mono">TBD</td><td><span class="badge b-err">Hardcoded</span></td><td>Line 2265 hardcoded to FL27 vtable</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>TeamContext Struct Offsets</h3>
+    <p><code>+0x254</code> attacking direction sign (<code>1</code> / <code>255</code>) · <code>+0x8E08</code> active quick preset (<code>0=P1, 1=P2, 2=P3</code>) · <code>+0xA26D</code> auto-tactics flag (1 B) · <code>+0xA270</code> preset-switch enable flag (1 B) · <code>+0xB8A4</code> live mentality (<code>0–4</code>) · <code>+0x8E08+0x8C8</code> / <code>+0x28</code> 396-byte role multiset table (3 presets × 132 B, 11 players × 12 B). MatchInfo offsets: <code>+0x116C</code> live-play flag (<code>1</code> = active), <code>+0x1198</code> tick counter.</p>
+  </section>
+
+  <section id="startup-patches">
+    <h2 class="sec">4. Startup Binary Patches</h2>
+    <p>All 6 startup patches run once during <code>M.init(ctx)</code> (L2074–2115). None modify <code>FL_2027.exe</code> on disk.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Patch Function</th><th>Mechanism</th><th>Effect</th><th>FL27 Live Status</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono">H.install35()</td>
+            <td>Near codecave (512 B) + <code>E9</code> + 2 NOPs at <code>install35_rva</code></td>
+            <td>Arbitrates CPU mentality slot writes during active play (<code>[r15+0x116C]==1</code>). Each side has a 24-byte slot at <code>cave+128</code> validated against team ptr, game ptr, and 36-tick TTL (<code>tick - start &lt;= 0x24</code>). Native clamp, store, and timestamp remain intact.</td>
+            <td><span class="badge b-ok">Active</span></td>
+          </tr>
+          <tr>
+            <td class="mono">H.installPass()</td>
+            <td>4 RIP-relative <code>disp32</code> redirects (transactional w/ rollback)</td>
+            <td>Redirects stock float loads from <code>1.5/5.0/8.0/3.0</code> to <code>2.5/6.0/9.0/4.5</code> (verified targets, zero shared <code>.rdata</code> writes).</td>
+            <td><span class="badge b-ok">Verified</span></td>
+          </tr>
+          <tr>
+            <td class="mono">apply_legend_ai_fix_1()</td>
+            <td>In-place relay at <code>addr+0x57</code> (12 B alignment pad) + jump-table entry <code>+24</code> (<code>0xCCCCCCCC</code> pad), fallback 128 B cave</td>
+            <td>Changes <code>cmp ebx, 5</code> → <code>cmp ebx, 6</code> to unlock Legend difficulty slot 6 in the jump table.</td>
+            <td><span class="badge b-ok">Relay Active</span></td>
+          </tr>
+          <tr>
+            <td class="mono">apply_legend_ai_fix_2()</td>
+            <td>Signature-guarded dispatcher patch</td>
+            <td>Prevents Legend AI level 6 crash in dispatcher.</td>
+            <td><span class="badge b-ok">Active</span></td>
+          </tr>
+          <tr>
+            <td class="mono">apply_div_zero_guard()</td>
+            <td>64 B near codecave</td>
+            <td>Prevents division-by-zero exception inside native routine at <code>0x628747</code> / <code>0x628B67</code>.</td>
+            <td><span class="badge b-ok">Active</span></td>
+          </tr>
+          <tr>
+            <td class="mono">apply_shot_angle_freedom_patch()</td>
+            <td>64 B near codecave holding 5 floats (<code>0.30, 0.3827, 26.0, 67.5, 82.0</code>) + 6 RIP-rel <code>disp32</code> redirects</td>
+            <td>Expands 6 <code>ThinkUnitShoot</code> body-facing, angle, and box-distance gates. <em>Fixed 2026-12-19:</em> previously returned <code>0</code> silently due to missing <code>exe_base</code>, <code>search_process</code>, and <code>"f32"</code> pack format.</td>
+            <td><span class="badge b-ok">Live 6/6</span></td>
+          </tr>
+          <tr>
+            <td class="mono">apply_duel_neutralizer()</td>
+            <td>Toggleable patch at <code>duel_rva</code> (hotkey <code>[0]</code>)</td>
+            <td>Neutralizes Konami's scripted 50/50 duel penalty multiplier (<code>mulss xmm7, xmm9</code>).</td>
+            <td><span class="badge b-ok">Enabled</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="cpulevel">
+    <h2 class="sec">5. Dynamic <code>CpuLevel</code> Table (Match-Wide)</h2>
+    <p>Original untouched 34 × 32 B table (slot 0 tag + slots 1–7 for Beginner → Legend) is backed up in <code>backup_vanilla_table()</code> (L688). Only <strong>8 rows</strong> are touched; the other 20 switch rows (tested via <code>A604D0</code>, <code>fabs(v) &gt; 2^-23</code>) stay vanilla. Writes are byte-cached to avoid redundant memory writes.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Row</th><th>Name</th><th class="mono">Vanilla (Slots 1–7)</th><th>Write Mode</th><th class="mono">Live Formula (update_organic_engine)</th><th>Legend Range</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">3</td><td class="mono">MarkCoverSwitch</td><td class="mono">1, 1, 1, 1, 1, 1, 1</td><td>Lock</td><td class="mono">GK_VIGILANCE_LOCK = 1.00</td><td class="mono">1.00</td></tr>
+          <tr><td class="mono">6</td><td class="mono">PressDelaySwitch</td><td class="mono">0, 0, 1, 1, 1, 1, 1</td><td>Lock</td><td class="mono">TRAP_DECISION_LOCK = 1.00</td><td class="mono">1.00</td></tr>
+          <tr><td class="mono">0</td><td class="mono">GkWaitMult</td><td class="mono">4, 3.5, 3, 2, 1.5, 1, 0.5</td><td>Offset (+)</td><td class="mono">clamp(0.28 - pulse*0.08 - urg*0.08 + fat*2.0, 0.14, 0.50)</td><td class="mono">0.64..1.00</td></tr>
+          <tr><td class="mono">2</td><td class="mono">DefPosInterval</td><td class="mono">60, 40, 20, 12, 12, 0, 0</td><td>Offset (+0)</td><td class="mono">clamp(4.0 - avg_vert*1.5 - urg*2.0 + fat*12.0, 1.0, 6.0)</td><td class="mono">1..6 ticks</td></tr>
+          <tr><td class="mono">11</td><td class="mono">DefMarkDistBias</td><td class="mono">4, 3, 2, 1.5, 1, 0, 0</td><td>Offset (+0)</td><td class="mono">clamp(0.35 - avg_vert*0.12 - urg*0.18 + pulse*0.06 + fat*2.0, 0.12, 0.60)</td><td class="mono">0.12..0.60</td></tr>
+          <tr><td class="mono">12</td><td class="mono">ActionDelayAdd</td><td class="mono">2, 1.5, 1, 0.5, 0, 0, 0</td><td>Offset (+0)</td><td class="mono">clamp(0.22 + avg_buildup*0.11 + avg_vert*0.07 + max(0,pulse)*0.06 + fat, 0.18, 0.44)</td><td class="mono">+0.18..+0.44</td></tr>
+          <tr><td class="mono">13</td><td class="mono">DefMarkCap</td><td class="mono">30, 50, 85, 90, 95, 100, 100</td><td>Scale (×)</td><td class="mono">clamp(0.80 + avg_ovr*0.05 + avg_vert*0.02 + pulse*0.025 + urg*0.025 - fat, 0.76, 0.90) → [25,90]</td><td class="mono">76..90</td></tr>
+          <tr><td class="mono">32</td><td class="mono">WaitTimeAdd</td><td class="mono">10, 10, 5, 3, 3, 0, 0</td><td>Offset (+0)</td><td class="mono">clamp(1.60 - avg_press*0.45 - urg*0.55 + pulse*0.25 + fat*6.0, 0.50, 2.40)</td><td class="mono">+0.50..+2.40</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Driver inputs (L1602–1644):</strong> 50/50 blend of home &amp; away <code>compute_team_drivers()</code> (<code>press, compact, buildup, vert, ovr</code>) · <code>avg_ovr = clamp((avg-65)/25, 0, 1)</code> · <code>urgency</code> ramps after 70' (<code>0.35</code> + tight score <code>+0.25/+0.15</code> + <code>|shockwave|*0.45</code>, capped <code>0.70</code>) · <code>fatigue_factor = clamp((min-55)/35, 0, 1) * 0.04</code> · <code>pulse</code> oscillates with match tempo/flow.</p>
+  </section>
+
+  <section id="mentality">
+    <h2 class="sec">6. Mentality (<code>M0–M4</code>), ATI &amp; Quick Presets</h2>
+    <h3><code>calculate_dynamic_mentality()</code> — 4 Time Windows (L1393–1512)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Window</th><th>Goal Diff ≤ −2</th><th>Goal Diff = −1</th><th>Level (0)</th><th>Goal Diff = +1</th><th>Goal Diff ≥ +2</th></tr></thead>
+        <tbody>
+          <tr><td><strong>0'–29' (P1)</strong></td><td><code>M3</code></td><td><code>M3</code> if home &amp; (OVR≥76/press/direct), else <code>M2</code></td><td><code>M3</code> agg-press/direct/home-vs-low; <code>M1</code> low-block</td><td><code>M2</code></td><td><code>M1</code></td></tr>
+          <tr><td><strong>30'–59'</strong></td><td><code>M3</code></td><td><code>M3</code> press/direct/home/gap≥2, else <code>M2</code></td><td><code>M3</code> if press+pulse&gt;0.05; <code>M1</code> low-block</td><td><code>M1</code> low-block/away underdog, else <code>M2</code></td><td><code>M1</code></td></tr>
+          <tr><td><strong>60'–79' (no ET)</strong></td><td><code>M4</code> (≥70') / <code>M3</code></td><td><code>M3</code></td><td><code>M3</code> press/home gap≥5; <code>M1</code> low-block</td><td><code>M1</code> unless agg-press (<code>M2</code>)</td><td><code>M0</code> (low-block ≥72') / <code>M1</code></td></tr>
+          <tr><td><strong>80'+ / ET</strong></td><td><code>M4</code></td><td><code>M4</code> if late_allout &amp; (press/P1/home), else <code>M3</code></td><td><code>M3</code> P1/P2 strong pre-allout; <code>M1</code> away low</td><td><code>M0</code> if late_allout &amp; low/away/underdog</td><td><code>M0</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li><strong>ET cap (L1508):</strong> Before 115', clamps losing side to <code>M3</code> and leading side to <code>M1</code>.</li>
+      <li><strong>ATI (opponent sustained live mentality bias, L1496–1506):</strong> If opponent sustains Red (<code>bias=+1</code>, ≥15', tied/ahead), profiles <code>3, 6</code> (or <code>4</code> ahead) cap at <code>M1</code>. If opponent sustains Blue (<code>bias=-1</code>, ≥20', tied/behind), profiles <code>1, 2</code> (or <code>4</code> at home) floor at <code>M3</code>.</li>
+      <li><strong><code>calculate_quick_preset()</code> (L1515–1528):</strong> Only pushes to <code>P3</code> (<code>2</code>) when trailing (<code>gap &lt; 0</code>). Base pivot is <code>65'</code> (home + agg-press/profile 1) or <code>72'</code>, adjusted for counter vs high line (<code>−4</code>), possession vs low block (<code>−3</code>), OVR≥+5 (<code>−2</code>), trailing by 2+ (<code>55'</code>), or ET (<code>92'/100'</code>). Holds 6' cooldown when down 1 and <code>M&lt;4</code>.</li>
+    </ul>
+    <h3><code>H.publish35()</code> &amp; <code>H.drive()</code> Transaction States</h3>
+    <p>Each CPU mentality update writes <code>[team_r, game_ptr, tick, level]</code> to the cave slot (TTL <code>36</code> ticks). Reported states: <code>checking</code> (awaiting confirmation), <code>sync</code> (waiting ≤36 ticks), <code>drift</code> (native overwrote after 36 ticks), <code>OK</code> (confirmed). Quick-preset writes (<code>+0x8E08</code>) check <code>H.mapped</code>, <code>+0xA26D == 0</code> (auto tactics off), and <code>+0xA270 == 1</code> (switch enabled), retrying up to <strong>3 attempts</strong> before reporting <code>native override</code>.</p>
+  </section>
+
+  <section id="radar">
+    <h2 class="sec">7. Ball Flow, Radar &amp; Adaptive Preset Engine</h2>
+    <p><code>H.fluid()</code> (L2374) checks active play (<code>+0x116C==1</code>), ball bounds (<code>|x|≤52.6, 0≤y&lt;30, |z|≤34.1</code>), and owner hysteresis (2 ticks to flip, &gt;5 loose ticks clears). It divides the pitch into <code>build</code> (<code>&lt;-17m</code>), <code>middle</code>, and <code>final</code> (<code>&gt;+17m</code>) with 4m hysteresis and shifts mentality by <strong>at most ±1</strong> around the base decision (respecting late-game score locks).</p>
+    <p><code>H.observe()</code> (L2251) records up to <strong>150 samples</strong> into a ring buffer tracking depth, possession advances (≥14m), deep losses (<code>prev &lt; -12m</code>), nearby defenders (<code>d² ≤ 25</code> → 5m radius), and central congestion (<code>|z|&lt;13, 0≤dx≤24, ≥4 opponents</code>).</p>
+    <h3>7 Adaptive Tactical Triggers in <code>H.tactic()</code> (L2331–2349)</h3>
+    <p>Evaluated every 10 observed samples once <code>n ≥ 40</code>; requires <strong>3 consecutive votes</strong> and a <strong>75-sample cooldown</strong> before changing <code>q.plan</code>:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Reason Tag</th><th>Condition</th><th>Target</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">protect depth</td><td><code>threat ≥ 12 &amp; threat ≥ 28%</code> and (P3 more attacking or leading)</td><td><code>P1 (0)</code></td></tr>
+          <tr><td class="mono">under siege</td><td><code>threat ≥ 12 &amp; ≥28%</code>, <code>opp half &lt; 40%</code>, <code>control &lt; 43%</code></td><td><code>P3 (2)</code></td></tr>
+          <tr><td class="mono">escape press</td><td><code>deep losses ≥ 2</code> or (tracked, <code>press ≥ 48%</code>, <code>deep ≥ 10</code>, <code>prog &lt; 35%</code>)</td><td><code>P3 (2)</code></td></tr>
+          <tr><td class="mono">packed centre</td><td>tracked, <code>crowd ≥ 42%</code>, <code>own ≥ 18</code>, and (stuck or <code>opp half ≥ 52%</code>)</td><td><code>P3 (2)</code></td></tr>
+          <tr><td class="mono">build-up stalled</td><td>stuck (<code>own≥16, high≤18%, prog&lt;32%</code>), <code>deep ≥ 50%</code>, <code>opp half &lt; 45%</code></td><td><code>P3 (2)</code></td></tr>
+          <tr><td class="mono">sterile control</td><td>stuck, <code>control ≥ 55%</code>, <code>opp half ≥ 50%</code></td><td><code>P3 (2)</code></td></tr>
+          <tr><td class="mono">pressure overload</td><td>tracked, <code>press ≥ 55%</code>, <code>control &lt; 42%</code>, <code>opp half &lt; 40%</code></td><td><code>P3 (2)</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Override: if <code>gap &gt; 0</code> (leading) and P3 has more forwards than P1, forces <code>P1</code> with reason <code>hold lead</code>.</p>
+  </section>
+
+  <section id="edit-modes">
+    <h2 class="sec">8. EDIT Compatibility Modes (<code>H.edit_mode</code>)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Mode</th><th><code>H.load()</code></th><th><code>H.mapped()</code></th><th><code>H.drive()</code> when team missing</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong><code>"paired"</code> (default)</strong></td>
+            <td>Requires <code>presets.txt</code> with exact <code>count == 743</code> paired teams.</td>
+            <td>Strict match: live P1 &amp; P3 11-role multisets must match <code>presets.txt</code>; otherwise <code>"EDIT mismatch"</code>.</td>
+            <td>Returns <code>"No EDIT profile"</code> (skips mentality &amp; preset writes).</td>
+          </tr>
+          <tr>
+            <td><strong><code>"universal"</code> (optional)</strong></td>
+            <td>Loads <code>presets.txt</code> if present; never aborts <code>M.init()</code>.</td>
+            <td>Uses paired label if matched; accepts any valid differing live pair (<code>r ~= s</code>, 1 GK each) as <code>"live"</code>; skips only on <code>"P1==P3"</code>.</td>
+            <td>Runs mentality arbitration (<code>M0–M4</code>) for every CPU team ID regardless of <code>presets.txt</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="controls">
+    <h2 class="sec">9. Hotkeys, Overlay &amp; Data Files</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Key</th><th class="mono">VK Code</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><code>4</code></td><td class="mono">0x34</td><td>Toggle dynamic engine ON / OFF (OFF restores touched <code>CpuLevel</code> rows &amp; resets session)</td></tr>
+          <tr><td><code>5</code></td><td class="mono">0x35</td><td>Toggle manual CPU <code>P3</code> preview test (when active &amp; quick enabled)</td></tr>
+          <tr><td><code>6</code></td><td class="mono">0x36</td><td>Toggle quick preset switching (<code>P1 ↔ P3</code>)</td></tr>
+          <tr><td><code>7</code></td><td class="mono">0x37</td><td>Toggle detailed adaptive radar telemetry line (<code>H.detail</code>)</td></tr>
+          <tr><td><code>8</code></td><td class="mono">0x38</td><td>Toggle mentality arbitration (<code>H.levels</code>; releases cave slots when turned off)</td></tr>
+          <tr><td><code>9</code></td><td class="mono">0x39</td><td>Toggle Sider HUD overlay visibility (<code>H.show</code>)</td></tr>
+          <tr><td><code>0</code></td><td class="mono">0x30</td><td>Toggle Duel Penalty Neutralizer patch</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li><code>FreeHeartEngine/teams.txt</code> — <code>806</code> entries (<code>20,054 B</code>, SHA <code>1D21BCE8A448E28D...</code>). Format: <code>TeamID=ProfileID,OVR,Support,Compact,DefLine,AtkStyle,DefStyle,Pressing,AtkArea</code>.</li>
+      <li><code>FreeHeartEngine/presets.txt</code> — <code>743</code> entries (<code>32,334 B</code>, SHA <code>10EB2D493FBB3837...</code>). Format: <code>TeamID=P1Label,P3Label,P1RolesHex,P3RolesHex</code>.</li>
+    </ul>
+  </section>
+
+  <section id="findings">
+    <h2 class="sec">10. Audit Findings, Live Observations &amp; Risks</h2>
+    <div class="callout err">
+      <strong>Steam PES 2021 gap found during this breakdown:</strong> While <code>ENV_CONFIGS.steam</code> covers all startup patches, <code>CpuLevel</code>, <code>mgr_ptr</code>, <code>install35</code>, <code>pass_sites</code>, <code>shot_rvas</code>, and the 3 main vtables, <strong>3 telemetry vtable checks are still hardcoded to FL27 RVAs</strong>:
+      <ul style="margin-top:6px;margin-bottom:0;">
+        <li>L2265 (<code>H.observe</code>): <code>0x259B150</code> (PlayerMatchRef)</li>
+        <li>L2386 (<code>H.fluid</code>): <code>0x259AFB0</code> (BallInfoRef — verified Steam RVA is <code>0x25A0090</code>)</li>
+        <li>L2387 (<code>H.fluid</code>): <code>0x259D590</code> (AI/Ball owner ref)</li>
+      </ul>
+      On Steam <code>PES2021.exe</code>, <code>H.fluid()</code> will safely fall back to <code>"Base tactics | no telemetry"</code> instead of crashing — moving those 3 into <code>ENV_CONFIGS</code> will enable full radar/flow telemetry on Steam.
+    </div>
+    <div class="callout warn">
+      <strong>Observed in live <code>sider.log</code> (FL27):</strong>
+      <ul style="margin-top:6px;margin-bottom:0;">
+        <li><strong>Mentality oscillation:</strong> In matches observed this session, CPU teams (e.g. 127, 182) toggled <code>M3 ↔ M2</code> every ~4–100 ticks because <code>H.fluid</code>/<code>pulse</code> oscillated near threshold. Adding a small hold/hysteresis on mentality changes would reduce churn.</li>
+        <li><strong><code>P3 native override</code>:</strong> On Team 182 (<code>sider.log:2623</code>), <code>H.drive()</code> cleanly stopped after 3 attempts when the game held <code>P1</code> instead of looping indefinitely.</li>
+        <li><strong>No Steam live test yet:</strong> All Steam verification is static against <code>PES2021.exe</code> (no Steam install on this machine).</li>
+        <li><strong>Compatibility warning:</strong> Do not load Bjama82's <code>FL27_Dynamic_Tactics.lua</code> or <code>FL27_Dynamic_Mentality.lua</code> alongside FHE 3.5 — both write <code>+0x8E08</code>, <code>+0xA26D</code>, <code>+0xA270</code>, and <code>+0xB8A4</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="functions">
+    <h2 class="sec">11. Function Index (Live Line Numbers)</h2>
+    <pre>L  50  is_valid_mem(addr, span, need_write)      L1151  H.live_roles(x)
+L  94  numeric_address(value)                    L1164  H.mapped(x, plan)
+L 107  alloc_near(target, size, exe_base)        L1182  H.put(s, key, off, v)
+L 355  reset_write_caches()                      L1205  H.install35()
+L 588  detect_environment(ctx)                   L1231  H.release35()
+L 652  resolve_table_address()                   L1236  H.publish35(s, key, id, v)
+L 688  backup_vanilla_table()                    L1264  H.reset()
+L 718  apply_duel_neutralizer(enable)            L1272  H.drive(s, key, id, level, choice)
+L 752  write_cached_row(row_idx)                 L1322  clear_match_session_state()
+L 796  write_row_offset(...)                     L1355  compute_team_drivers(info)
+L 811  write_row_scale(...)                      L1393  calculate_dynamic_mentality(...)
+L 822  write_row_effectiveness(...)              L1515  calculate_quick_preset(...)
+L 834  write_row_lock(...)                       L1549  update_organic_engine()
+L 848  restore_table_row_vanilla(...)            L1748  apply_legend_ai_fix_1()
+L 860  restore_touched_rows()                    L1848  apply_legend_ai_fix_2()
+L 869  restore_all_vanilla()                     L1894  apply_div_zero_guard()
+L 890  load_teams_db()                           L1956  apply_shot_angle_freedom_patch()
+L 966  H.load(ctx)                               L2121  M.init(ctx)
+L 990  H.build()                                 L2159  M.set_teams(ctx, home, away)
+L1028  H.installPass()                           L2199  poll_match_stats(ctx)
+L1071  H.ref(m, off, vt, bias, size)             L2251  H.observe(s, owner, x, z, sign)
+L1083  H.owners(m)                               L2292  H.tactic(s, k, base)
+L1099  H.slot(m, side)                           L2361  H.panel(msg)
+L1115  H.snapshot()                              L2374  H.fluid(s, h, a)
+L1129  H.same(x, y)                              L2449  M.display_frame(ctx)
+L1132  H.roles(p)                                L2501  M.key_down(ctx, key)
+                                                 L2526  M.overlay_on(ctx)</pre>
+  </section>
+
+  <footer>
+    Generated 2026-12-19 from live D:\SP Football Life 2027\SiderAddons\modules\FreeHeartEngine_Organic.lua (SHA-256: 5D3C7998DA1CB773AE0668A3010572825425B9CA4F90046E453E3F5B21203ABF)
+  </footer>
+</main>
+
+<script>
+  function filterTable(input, tableId) {
+    const q = input.value.toLowerCase();
+    const rows = document.querySelectorAll('#' + tableId + ' tbody tr');
+    rows.forEach(tr => {
+      tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+</script>
+</body>
+</html>

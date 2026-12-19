@@ -1,0 +1,210 @@
+MOVEMENT PROJECT - TECHNICAL DOCUMENTATION (2026-12-19)
+================================================================
+
+Scope:
+  SP Football Life 2027 (FL_2027.exe)
+    SHA-256: EF263E8533D7BF1470C7E67B33A3CCDB5B31114BDF57EA47C3CB75B6A09642D1
+  Steam PES 2021 1.07.01/1.07.02 (PES2021.exe)
+    SHA-256: 24A72C172551401596BC96B7A42B1C5A26DF7818C55DB7A2B0BBE6A2C3A6A93C
+
+Status tags:
+  Static  = verified against EXE bytes / RTTI / disassembly / sandbox
+  Live    = confirmed loaded or observed in running FL_2027.exe
+  Pending = not yet tested in live gameplay
+
+
+1. FILE MANIFEST & SHA-256 HASHES
+----------------------------------------------------------------
+FreeHeartEngine_Organic.lua         98,765 B
+  SHA-256: E3651E7D9F3476163E62D0C6859328E14AF61593BF85F07AAC88AA528C3651CD
+  Backup : .bak-universal35-20261219
+
+FoxLocomotion_Fluidity.lua         116,050 B
+  SHA-256: E4029D61CF7A2569E8E6837FB06F4C365F1D5DAD1E3D839813458036F06C11B2
+  Backup : .bak-auditfix-20261219
+
+fox_locomotion.txt                     555 B
+  SHA-256: F1897569E7D6C288F8912E292C9F86F09AD279DCDFE0C109866DFC4CC0AB38C0
+  Backup : .bak-auditfix-20261219
+
+FoxEngine_PrecisionUnlocker.lua      8,903 B
+  SHA-256: 6C5DB5BA8222B6A4E7292589B1D41813600493854E977CBA7B4476D8368478C6
+
+FL27_DfLineCap.lua                  12,651 B
+  SHA-256: A16DB573B26F8866C73CE223737A38D914388381B1EB209943F0C5660768D48B
+  Backups: .bak-v1-20261219, .bak-pcallfix-20261219
+
+FL27_KickoffRoutine.lua             28,395 B
+  SHA-256: 20154406E977D9447B360B7F16CBECCDAFB8F625629E6221DA33F1DED9647305
+
+sider.ini                            1,855 B
+  SHA-256: A3F2A732327B00A8846C920000FFAF747A4A90C6293E7259EFEB734C5E255A8E
+  Backups: .bak-kickoff-20261219, .bak-dflcap-20261219
+
+Animation.bin (LiveCPK)            156,420 B
+  SHA-256: 8A38C1B464C9CF7D8D641AF10AC2DA462DCB29F95AB79109C9A0635153E742F4
+  Backup : .bak-gkfix-20261219
+
+CancelData.bin (LiveCPK)            57,828 B
+  SHA-256: 7AAA62A9FBDADB65A91B457ED6F3C095B8254C8929A78F91F2F0347D8C35E653
+  Backup : .bak-gkfix-20261219
+
+Movement Project - FHE 3.5 - FL27 .zip   11,040,478 B
+  SHA-256: 383EB507D58D3ADF08376016D44BAF4F42097E3AA712F369C2637BC91ABE1416
+
+FHE_Edit_Tactics_Sync.exe                27,190,726 B
+  SHA-256: 45F769F2F930BAED255860C1176B4299B627EC107971B390F2A487EA83347A2D
+
+FHE_Edit_Tactics_Sync_v1.0_Windows.zip   26,827,039 B
+  SHA-256: 03632EE1D4AB6E771A60826D9A48E21609898E4CAC423AD7CCD7DA4DAAF32A26
+
+Untouched: dt18_all.cpk, FL_2027.exe, live save/EDIT00000000, and the
+original "Movement Project - FHE 3.5 - FL27.zip".
+
+
+2. FreeHeartEngine_Organic.lua (3.5 FL27+Steam, edit_mode="universal")
+----------------------------------------------------------------
+Verified dual-EXE RVAs (Static verified on both FL_2027.exe & PES2021.exe):
+
+  Symbol / Hook                       FL27 RVA                 Steam RVA
+  Env detect (fl_depth / st_depth)    0x5FA5E3                 0x5FAA23 (e8b85c4600)
+  duel_rva (mulss xmm7, xmm9)         0x5032A0                 0x5032D4
+  cpulevel_getter_rva                 0xA603C0                 0xA60550
+  table_rva (34-row CpuLevel)         0x2645A40                0x264AB10
+  mgr_ptr_rva                         0x36F3DC8                0x36FBFC8
+  fix1_rva (Legend jump table)        0x1FCDE5D                0x1FD2BAD
+  fix2_rva (Legend dispatcher)        0x1FC09D0                0x1FC5810
+  div0_rva (div-by-zero guard)        0x628747                 0x628B67
+  install35_rva (mentality arb.)      0x4F86D7                 0x4F8927
+  CursorInfoRef vtable (m+0x168)      0x2597558                0x259C638 (RTTI verified)
+  TeamAIInfoRef vtable (m+0x1910)     0x2596CD8                0x259BDB8 (RTTI verified)
+  MatchInfoRef vtable (m+0x258)       0x25969B8                0x259BA98 (RTTI verified)
+  pass_sites 1.5 -> 2.5f              0x2125E02 -> 0x259BDE4   0x212AAA2 -> 0x25A0EC4
+  pass_sites 5.0 -> 6.0f              0x21262B4 -> 0x259BDEC   0x212AF54 -> 0x25A0ECC
+  pass_sites 8.0 -> 9.0f              0x212626D -> 0x259D60C   0x212AF0D -> 0x25A26EC
+  pass_sites 3.0 -> 4.5f              0x21262FE -> 0x25A1FF4   0x212AF9E -> 0x25A70D4
+
+H.build() checks 6 instruction signatures: 0x8C5E20, 0x4F84BB, 0x41A803,
+0x8C5344, 0xA55F20, 0x8C5360 (all 6/6 verified via bounded AOB on Steam).
+
+Universal EDIT00000000 mode:
+- H.edit_mode = "paired" (default; "universal" runs mentality arbitration
+  without presets.txt and checks live role tables directly).
+- H.load() reads presets.txt if present without aborting M.init() when missing
+  or count ~= 743.
+- H.live_roles() reads live 396-byte role tables (b+0x8E08+0x8C8, fallback
+  +0x28) across both x.r and x.w buffers.
+- H.mapped() returns true/"paired" on presets.txt match, true/"live" for any
+  valid differing pair (r ~= s, 1 GK each), or false/"P1==P3" if identical.
+- H.drive() runs mentality arbitration (M0-M4 via H.publish35()) for every CPU
+  team ID regardless of presets.txt. Auto-tactics (+0xA26D) and switch-lock
+  (+0xA270) checks remain active.
+
+Dynamic CpuLevel gates (match-wide, slots 1-7; 20 switch rows stay vanilla):
+  Row  3  MarkCoverSwitch   vanilla: 1,1,1,1,1,1,1       lock 1.00
+  Row  6  PressDelaySwitch  vanilla: 0,0,1,1,1,1,1       lock 1.00
+  Row  0  GkWaitMult        vanilla: 4,3.5,3,2,1.5,1,0.5 offset +0.14..+0.50 (Legend 0.64..1.00)
+  Row  2  DefPosInterval    vanilla: 60,40,20,12,12,0,0  offset +1.0..+6.0 ticks (incl. 0)
+  Row 11  DefMarkDistBias   vanilla: 4,3,2,1.5,1,0,0     offset +0.12..+0.60 (incl. 0)
+  Row 12  ActionDelayAdd    vanilla: 2,1.5,1,0.5,0,0,0   offset +0.18..+0.44 (incl. 0)
+  Row 13  DefMarkCap        vanilla: 30,50,85,90,95,100,100  scale x0.76..0.90 (clamp 25..90)
+  Row 32  WaitTimeAdd       vanilla: 10,10,5,3,3,0,0     offset +0.50..+2.40 (incl. 0)
+
+  Formulas:
+    GkWaitMult      : clamp(0.28 - pulse*0.08 - urgency*0.08 + fatigue*2.0, 0.14, 0.50)
+    DefPosInterval  : clamp(4.0 - avg_vert*1.5 - urgency*2.0 + fatigue*12.0, 1.0, 6.0)
+    DefMarkDistBias : clamp(0.35 - avg_vert*0.12 - urgency*0.18 + pulse*0.06 + fatigue*2.0, 0.12, 0.60)
+    ActionDelayAdd  : clamp(0.22 + avg_buildup*0.11 + avg_vert*0.07 + max(0,pulse)*0.06 + fatigue, 0.18, 0.44)
+    DefMarkCap      : clamp(0.80 + avg_ovr*0.05 + avg_vert*0.02 + pulse*0.025 + urgency*0.025 - fatigue, 0.76, 0.90)
+    WaitTimeAdd     : clamp(1.60 - avg_press*0.45 - urgency*0.55 + pulse*0.25 + fatigue*6.0, 0.50, 2.40)
+
+Status: Static + LuaJIT 2.1 unit-tested (6/6). Pending live FL27 and Steam runs.
+
+
+3. FoxLocomotion_Fluidity.lua + fox_locomotion.txt (Audit Fixes)
+----------------------------------------------------------------
+- Disabled pass_unclamp (0x4F7C15 -> pass_unclamp=0): original patch bypassed
+  team-level player selection (used by ActionMark and others). Exact purpose of
+  0x4F7BA0 remains unresolved.
+- Restored misattributed gates to vanilla:
+    T4 / anchor_t4 = 0.420000 (0x793982..0x793997 = ThrowinLoop)
+    P1 / anchor_p1 = 0.670000 (0x7E7BD0 = InplayDemoFatigueInjury)
+- Added 4 missing FL27 isolated sibling disp32 sites (is_valid_mem 0x54->0x60;
+  Steam table untouched):
+    cave +0x50: 0x6F7D7C & 0x6F7DBC (0x25CCA20, 0.225 -> 0.175782 at Preset #1)
+    cave +0x54: 0x800D7D (0x2590D98, 0.300 -> 0.278824, AnimeDataDriven >=120 deg)
+    cave +0x58: 0x86BC52 (0x25E4A30, 0.375 -> 0.393503, 0x86B690 T1b sibling)
+- Retained 0x86B690 touch constants (T1, T1a, T1b, T3a, T3_chase) and
+  AnimePlayer T2 ramp rate. Exact gameplay names remain hypotheses pending
+  deeper traces of Trap (0x795D89), Dribble (0x7A663D), Dodge (0x735147),
+  and Contact (0x72EE05).
+Status: Static + LuaJIT 2.1 syntax verified. Pending FL27 restart & live check.
+
+
+4. FL27_DfLineCap.lua (v0.2-test, Dual-Hook)
+----------------------------------------------------------------
+Two separate halfway-line clamps (TeamData = ts["r"] + 0xC48, caller 0x5FBCB0):
+  Site A: 0x5FA446..0x5FA458 (19 B, in 0x5F9EB0) -> TeamData+0x7B14 (0.0 + delta)
+  Site B: 0x5FBBCA..0x5FBBDA (17 B, in 0x5FB6F0) -> TeamData+0x7B50 (2.0 + delta)
+Hotkeys: [F10] cycles 0 -> 4 -> 6 -> 8 -> 10 -> 12m; [F11] toggles hooks /
+         exact stock byte rollback. Includes pcall shim for Sider sandbox.
+Status: Live hooked confirmed in sider.log. Pending COM vs COM coordinate check.
+
+
+5. FL27_KickoffRoutine.lua (v0.1-test, CPU-Only PSG Kickoff)
+----------------------------------------------------------------
+Default team: 114 (PSG), overridable via modules/FL27_KickoffRoutine_teams.txt.
+  Hook 1: 0x211EED6..0x211EEE6 (17 B, ThinkUnitEval) -> forces CLEAR + angle_deg
+  Hook 2: 0x97A726..0x97A73A   (21 B, ActionClear::slot[7]) -> forces angle/power 1.0
+Angle convention (verified at 0x45DFA8): atan2(dx, dz) * 180/pi in [0, 360).
+Flow: waits for Touch 1 (dist > 2.5m), aims Touch 2 at opposing corner flag
+      (alternating flank), disarms on launch, writes up to 4 nearest slots 4-10
+      to TeamContext+0x889C for ~12s (720 frames), then restores saved +0x889C.
+Hotkeys: [Insert] toggle ON/OFF; [Delete] remove hooks / exact 17B+21B rollback.
+Status: Capstone + LuaJIT sandbox verified & live hooked. Pending match test.
+
+
+6. LiveCPK GK Clearance Fix
+----------------------------------------------------------------
+Restored vanilla records in:
+  livecpk/root/common/anime/Mbinfo/bin/Animation.bin  (0x0808, 0x0582, 0x075e)
+  livecpk/root/common/anime/Mbinfo/bin/CancelData.bin (4 records: 0x0808, 0x0582)
+Status: Backed up (.bak-gkfix-20261219) & installed. Pending post-restart test.
+
+
+7. FoxEngine_PrecisionUnlocker.lua (v2.2)
+----------------------------------------------------------------
+Unchanged (6C5DB5BA8222...). Old 66 float format patches (e.g. %.2f -> %f)
+only altered displayed text strings, not physics/simulation math, and stay
+removed. Camera/command polling patches remain separate items to verify.
+
+
+8. FHE_Edit_Tactics_Sync (v1.0 Standalone Windows Tool)
+----------------------------------------------------------------
+Single-file PyInstaller 6.22.3 EXE (27.19 MB, Python 3.12, numpy, requests,
+rapidfuzz, unidecode, embedded decrypter21.exe + FL_key.bin). No Python needed.
+- Double-click or drag-and-drop EDIT00000000 for tkinter GUI.
+- CLI flags: --edit, --season, --since, --until, --leagues, --teams, --matches,
+             --dry-run, --export-fhe-db, --in-place.
+- Data source: public ESPN Soccer JSON API with local disk cache (cache/).
+  FotMob's /api/data/search/suggest returns 403 TURNSTILE_SILENT and is NOT
+  bypassed; optional SSR helper only reads public HTTP 200 pages and disables
+  itself on 403/429.
+- Auto-detects FL (FL_key.bin) vs Steam PES 2021 (no key), auto-locates team
+  table (stride=588, name at +104), patches GamePlan sliders (0xA09880,
+  stride 628, presets x 160, +103/+105/+107/+109/+144/+146/+147), exports
+  paired teams.txt + presets.txt, re-encrypts with encryptHeader.dat, and
+  re-decrypts to verify byte-for-byte round-trip integrity.
+Status: End-to-end verified on frozen EXE (2 clubs) + surgical diff check
+        (5 clubs: 48 changed bytes, 0 unexpected bytes, only IDs
+        101, 103, 108, 109, 114 touched; 745 teams.txt / 743 presets.txt).
+        GUI window needs one manual visual check before shipping.
+
+
+9. KNOWN LIMITATIONS & PENDING CHECKS
+----------------------------------------------------------------
+1. Steam PES 2021 has NOT been live-tested yet (static EXE verification only).
+2. Restart FL27 to test updated FHE 3.5 universal, Fluidity, and GK LiveCPK fix.
+3. FL27_DfLineCap v0.2 and FL27_KickoffRoutine v0.1 are marked -test pending
+   live COM vs COM verification.
+4. Fluidity 2.0 deeper traces (Dribble xmm9/xmm10, Trap rate) not started yet.
