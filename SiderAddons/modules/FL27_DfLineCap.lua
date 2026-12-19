@@ -11,7 +11,7 @@
 --   [F10] Cycle delta: 0.0 (stock) -> 4.0 -> 6.0 -> 8.0 -> 10.0 -> 12.0 -> 0.0
 --   [F11] Toggle hooks: restore exact original 19B + 17B / re-apply both codecaves
 
-local M = { version = "0.3-test" }
+local M = { version = "0.3.1-test" }
 
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
@@ -36,6 +36,15 @@ local ORIG_B     = "\x0f\x2f\xd5\x76\x0c\xf3\x0f\x11\xac\x24\xe0\x00\x00\x00\x0f
 local STOCK_B    = 2.0
 local env_label  = "FL27"
 
+local function to_num(v)
+    if type(v) == "number" then return v end
+    if ffi ~= nil and v ~= nil then
+        local ok, n = pcall(function() return tonumber(ffi.cast("uint64_t", v)) end)
+        if ok and n then return n end
+    end
+    return tonumber(v)
+end
+
 local function detect_env(base, exe_name)
     local order = (exe_name and string.find(string.lower(exe_name), "pes2021")) and { "steam", "fl27" } or { "fl27", "steam" }
     for _, key in ipairs(order) do
@@ -45,6 +54,22 @@ local function detect_env(base, exe_name)
             HOOK_B_RVA, RET_B_RVA = e.hook_b, e.ret_b
             env_label = e.label
             return key
+        end
+    end
+    -- Dynamic AOB fallback for shifted Steam builds (e.g. Official Steam 1.07.02)
+    if memory.search then
+        local ok_a, ha = pcall(memory.search, ORIG_A, base + 0x5E0000, base + 0x620000)
+        local ok_b, hb = pcall(memory.search, ORIG_B, base + 0x5E0000, base + 0x620000)
+        if ok_a and ha and ok_b and hb then
+            local na, nb = to_num(ha), to_num(hb)
+            if na and nb then
+                HOOK_A_RVA = na - base
+                RET_A_RVA  = HOOK_A_RVA + #ORIG_A
+                HOOK_B_RVA = nb - base
+                RET_B_RVA  = HOOK_B_RVA + #ORIG_B
+                env_label  = "Steam (AOB)"
+                return "steam"
+            end
         end
     end
     return nil

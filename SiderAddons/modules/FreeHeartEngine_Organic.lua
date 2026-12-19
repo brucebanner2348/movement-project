@@ -145,7 +145,7 @@ local function alloc_near(target, size, exe_base)
     return nil
 end
 
-local M = { version = "3.5 FL27+Steam" }
+local M = { version = "3.5.1 FL27+Steam" }
 _G.FREEHEARTENGINE_ORGANIC = M
 
 local current_ctx = nil
@@ -427,6 +427,9 @@ local ENV_CONFIGS = {
         owners_vt = 0x2597558,
         slot_vt = 0x2596CD8,
         state_vt = 0x25969B8,
+        pm_vt = 0x259B150,
+        ball_vt = 0x259AFB0,
+        ai_vt = 0x259D590,
         pass_sites = {
             {0x2125E02,"\xf3\x44\x0f\x10\x35\xd1\x5f\x47\x00",0x259BDE4,"\x00\x00\x20\x40"},
             {0x21262B4,"\xf3\x0f\x10\x35\x70\xbf\x46\x00",0x259BDEC,"\x00\x00\xc0\x40"},
@@ -462,6 +465,9 @@ local ENV_CONFIGS = {
         owners_vt = 0x259C638, -- CursorInfoRef@registry@match@@
         slot_vt = 0x259BDB8,   -- TeamAIInfoRef@registry@match@@
         state_vt = 0x259BA98,  -- MatchInfoRef@registry@match@@
+        pm_vt = 0x25A0230,     -- PlayerMoveRef@registry@match@@
+        ball_vt = 0x25A0090,   -- BallInfoRef@registry@match@@
+        ai_vt = 0x25A2670,     -- AnalyzeInfoRef@registry@match@@
         pass_sites = {
             {0x212AAA2,"\xf3\x44\x0f\x10\x35\x11\x64\x47\x00",0x25A0EC4,"\x00\x00\x20\x40"}, -- 1.5 -> 2.5f
             {0x212AF54,"\xf3\x0f\x10\x35\xa0\xc3\x46\x00",0x25A0ECC,"\x00\x00\xc0\x40"}, -- 5.0 -> 6.0f
@@ -477,8 +483,15 @@ local ENV_CONFIGS = {
     }
 }
 
-local active_cfg = ENV_CONFIGS.fl27
+local function clone_cfg(src)
+    local dst = {}
+    for k, v in pairs(src) do dst[k] = v end
+    return dst
+end
+
+local active_cfg = clone_cfg(ENV_CONFIGS.fl27)
 local resolved_duel_addr = nil
+local steam_shifted = false
 
 -- Row mapping for the 34-row CpuLevel table (verified against FL_2027.exe & cpuLevel.o)
 -- Numeric rows read via A603C0 (GetCpuLevelFloat): 0, 2, 11, 12, 13, 32
@@ -587,6 +600,7 @@ end
 -- ==============================================================================
 local function detect_environment(ctx)
     base_addr = get_base()
+    steam_shifted = false
 
     local exe_hint = ""
     if ctx and ctx.exe_name then
@@ -619,31 +633,64 @@ local function detect_environment(ctx)
     local duel_nop_sig = "\x0F\x84\x12\x01\x00\x00\x90\x90\x90\x90\x90\xE9\x08\x01\x00\x00"
     local dyn_duel = nil
     if st_depth ~= "\xE8\xB8\x5C\x46\x00" and fl_depth ~= "\xE8\x58\x5D\x46\x00" and memory.search then
-        local df = memory.search(duel_ctx_sig, base_addr + 0x4F0000, base_addr + 0x530000)
-               or memory.search(duel_nop_sig, base_addr + 0x4F0000, base_addr + 0x530000)
-        if df then dyn_duel = df + 6 end
+        local ok_d, df = pcall(memory.search, duel_ctx_sig, base_addr + 0x4F0000, base_addr + 0x530000)
+        if not ok_d or not df then
+            ok_d, df = pcall(memory.search, duel_nop_sig, base_addr + 0x4F0000, base_addr + 0x530000)
+        end
+        if ok_d and df then dyn_duel = numeric_address(df) + 6 end
     end
 
+    -- Check FL27 fast path first (unchanged behavior for FL_2027.exe)
+    if fl_depth == "\xE8\x58\x5D\x46\x00" or fl_tbl == tbl_sig or (fl_check and fl_check == ENV_CONFIGS.fl27.duel_sig) or string.find(exe_hint, "fl_20") or string.find(exe_hint, "start") then
+        detected_env = "fl27"
+        active_cfg = clone_cfg(ENV_CONFIGS.fl27)
+        resolved_duel_addr = fl_duel
+        detected_name = active_cfg.name
+        logf("Environment Confirmed: %s (Base: %s, Duel: %s)", detected_name, safe_hex(base_addr), safe_hex(resolved_duel_addr))
+        return true
+    end
+
+    -- Check Steam PES 2021 direct fast path (1.07.01 / exact extracted EXE)
     if st_depth == "\xE8\xB8\x5C\x46\x00" or st_tbl == tbl_sig or (steam_check and steam_check == ENV_CONFIGS.steam.duel_sig) or string.find(exe_hint, "pes2021") then
         detected_env = "steam"
-        active_cfg = ENV_CONFIGS.steam
-        resolved_duel_addr = dyn_duel or steam_duel
+        active_cfg = clone_cfg(ENV_CONFIGS.steam)
+        local direct_ok = (st_depth == "\xE8\xB8\x5C\x46\x00" and st_tbl == tbl_sig and steam_check == ENV_CONFIGS.steam.duel_sig)
+        if not direct_ok then steam_shifted = true end
+        resolved_duel_addr = (direct_ok and steam_duel) or dyn_duel or steam_duel
         detected_name = active_cfg.name
-        logf("Environment Confirmed: %s (Base: %s, Duel: %s)", detected_name, safe_hex(base_addr), safe_hex(resolved_duel_addr))
+        logf("Environment Confirmed: %s (Base: %s, Duel: %s%s)", detected_name, safe_hex(base_addr), safe_hex(resolved_duel_addr), steam_shifted and ", shifted-AOB" or "")
         return true
-    elseif fl_depth == "\xE8\x58\x5D\x46\x00" or fl_tbl == tbl_sig or (fl_check and fl_check == ENV_CONFIGS.fl27.duel_sig) or string.find(exe_hint, "fl_20") or string.find(exe_hint, "start") then
-        detected_env = "fl27"
-        active_cfg = ENV_CONFIGS.fl27
-        resolved_duel_addr = dyn_duel or fl_duel
-        detected_name = active_cfg.name
-        logf("Environment Confirmed: %s (Base: %s, Duel: %s)", detected_name, safe_hex(base_addr), safe_hex(resolved_duel_addr))
+    end
+
+    -- Dynamic Steam 1.07.02 fallback: Sider 7.4.1 omits ctx.exe_name and 1.07.02 shifts RVAs (e.g. duel +0x6E0)
+    if dyn_duel then
+        detected_env = "steam"
+        active_cfg = clone_cfg(ENV_CONFIGS.steam)
+        steam_shifted = true
+        resolved_duel_addr = dyn_duel
+        detected_name = active_cfg.name .. " (Dynamic 1.07.02)"
+        logf("Environment Confirmed: %s (Base: %s, Duel: %s, Delta: +0x%X)", detected_name, safe_hex(base_addr), safe_hex(resolved_duel_addr), dyn_duel - steam_duel)
         return true
+    end
+
+    -- Secondary dynamic Steam fallback (if another mod already modified duel bytes)
+    if memory.search then
+        local ok_s, s1 = pcall(memory.search, "\x83\xfa\x02\x77\x02\x89\x11\xc3", base_addr + 0x860000, base_addr + 0x930000)
+        if ok_s and s1 then
+            detected_env = "steam"
+            active_cfg = clone_cfg(ENV_CONFIGS.steam)
+            steam_shifted = true
+            resolved_duel_addr = steam_duel
+            detected_name = active_cfg.name .. " (Dynamic AOB)"
+            logf("Environment Confirmed: %s (Base: %s, sig1: %s)", detected_name, safe_hex(base_addr), safe_hex(numeric_address(s1)))
+            return true
+        end
     end
 
     -- Fallback to Steam PES 2021 as primary default
     detected_env = "steam"
-    active_cfg = ENV_CONFIGS.steam
-    resolved_duel_addr = dyn_duel or steam_duel
+    active_cfg = clone_cfg(ENV_CONFIGS.steam)
+    resolved_duel_addr = steam_duel
     detected_name = active_cfg.name .. " (Default)"
     logf("Environment Defaulted: %s (Base: %s, Duel: %s)", detected_name, safe_hex(base_addr), safe_hex(resolved_duel_addr))
     return false
@@ -985,7 +1032,80 @@ end
 local function h_search(sig, lo, hi)
     if not memory or not memory.search then return nil end
     local ok, hit = pcall(memory.search, sig, lo, hi)
-    return ok and hit or nil
+    return (ok and hit) and numeric_address(hit) or nil
+end
+local function resolve_rtti_vtable(base, rtti_name)
+    if not memory or not memory.search then return nil end
+    local td_str = h_search(rtti_name .. "\x00", base + 0x35F0000, base + 0x3660000)
+                or h_search(rtti_name .. "\x00", base + 0x33A4000, base + 0x36D0000)
+    if not td_str then return nil end
+    local td_rva = td_str - base - 0x10
+    local td_pat = memory.pack("i32", td_rva)
+    local function scan_col(lo, hi)
+        local pos = lo
+        while pos < hi do
+            local h = h_search(td_pat, pos, hi)
+            if not h then return nil end
+            local col = h - 0x0C
+            if memory.read(col, 4) == "\x01\x00\x00\x00" then
+                return col
+            end
+            pos = h + 1
+        end
+        return nil
+    end
+    local col = scan_col(base + 0x2C70000, base + 0x2CF0000)
+             or scan_col(base + 0x2535000, base + 0x33A0000)
+    if not col then return nil end
+    local col_pat = memory.pack("i64", col)
+    local vt_ref = h_search(col_pat, base + 0x2580000, base + 0x25F0000)
+                or h_search(col_pat, base + 0x2535000, base + 0x33A0000)
+    if not vt_ref then return nil end
+    return (vt_ref + 8) - base
+end
+local function resolve_mgr_ptr_from_sig3(sig3_addr)
+    if not sig3_addr then return nil end
+    local scan_lo = sig3_addr - 0xD0
+    local buf = memory.read(scan_lo, 0xD0)
+    if not buf or #buf < 7 then return nil end
+    for i = #buf - 6, 1, -1 do
+        local b1, b2, b3 = buf:byte(i, i + 2)
+        if b1 == 0x48 and b2 == 0x8B and (b3 == 0x05 or b3 == 0x0D) then
+            local disp = memory.unpack("i32", buf:sub(i + 3, i + 6))
+            local tgt_rva = (scan_lo + (i - 1) + 7 + disp) - base_addr
+            if tgt_rva >= 0x3600000 and tgt_rva <= 0x3800000 then
+                return tgt_rva
+            end
+        end
+    end
+    return nil
+end
+local function resolve_steam_rtti_vtables(base)
+    local specs = {
+        { "owners_vt", ".?AVCursorInfoRef@registry@match@@" },
+        { "slot_vt",   ".?AVTeamAIInfoRef@registry@match@@" },
+        { "state_vt",  ".?AVMatchInfoRef@registry@match@@"  },
+        { "pm_vt",     ".?AVPlayerMoveRef@registry@match@@" },
+        { "ball_vt",   ".?AVBallInfoRef@registry@match@@"   },
+        { "ai_vt",     ".?AVAnalyzeInfoRef@registry@match@@"},
+    }
+    -- Fast check: if MatchInfoRef matches configured state_vt, keep all 6 as-is.
+    local probe_state = resolve_rtti_vtable(base, ".?AVMatchInfoRef@registry@match@@")
+    if probe_state and probe_state == active_cfg.state_vt and not steam_shifted then
+        return true
+    end
+    local resolved = 0
+    for _, sp in ipairs(specs) do
+        local vt = (sp[1] == "state_vt" and probe_state) or resolve_rtti_vtable(base, sp[2])
+        if vt then
+            active_cfg[sp[1]] = vt
+            resolved = resolved + 1
+        else
+            logf("Steam RTTI miss: %s (%s)", sp[1], sp[2])
+        end
+    end
+    logf("Steam RTTI vtables resolved: %d/6 (state_vt=0x%X)", resolved, active_cfg.state_vt or 0)
+    return resolved == 6
 end
 function H.build()
     if not vq_mbi or vq_size~=48 then
@@ -996,6 +1116,7 @@ function H.build()
         logf("Build check failed: unsupported env=%s", tostring(detected_env))
         return false
     end
+    -- {direct_rva, short_direct_sig, unique_aob_sig, offset_in_aob}
     local fl27_sigs={
         {0x8C5E20,"\x83\xfa\x02\x77\x02\x89\x11\xc3"},
         {0x4F84BB,"\x89\x81\xa4\xb8\x00\x00"},
@@ -1004,21 +1125,29 @@ function H.build()
         {0xA55F20,"\x83\x79\x10\xff\x75\x06\x80\x79\x03\x00"},
         {0x8C5360,"\x0f\xb6\x81\x68\x14\x00\x00\xc3"}}
     local steam_sigs={
-        {0x8C60F0,"\x83\xfa\x02\x77\x02\x89\x11\xc3"},
-        {0x4F870B,"\x89\x81\xa4\xb8\x00\x00"},
-        {0x41A823,"\x48\x81\xc1\x48\xc1\x00\x00"},
-        {0x8C5614,"\x41\x8b\x84\x8a\xc8\x08\x00\x00"},
-        {0xA56140,"\x83\x79\x10\xff\x75\x06\x80\x79\x03\x00"},
-        {0x8C5630,"\x0f\xb6\x81\x68\x14\x00\x00\xc3"}}
+        {0x8C60F0,"\x83\xfa\x02\x77\x02\x89\x11\xc3","\x83\xfa\x02\x77\x02\x89\x11\xc3",0},
+        {0x4F870B,"\x89\x81\xa4\xb8\x00\x00","\x0f\xb6\x81\xa4\xb8\x00\x00\xfe\xc0\x0f\xb6\xc0\x89\x81\xa4\xb8\x00\x00\x8b\x44\x24\x20\x83\xf8\x18",12},
+        {0x41A823,"\x48\x81\xc1\x48\xc1\x00\x00","\x49\x8b\x46\x08\x48\x8b\x48\x10\x48\x81\xc1\x48\xc1\x00\x00\x49\x89\x4e\x18",8},
+        {0x8C5614,"\x41\x8b\x84\x8a\xc8\x08\x00\x00","\x41\x8b\x84\x8a\xc8\x08\x00\x00\xc3\xb8\x0c\x00\x00\x00\xc3",0},
+        {0xA56140,"\x83\x79\x10\xff\x75\x06\x80\x79\x03\x00","\x83\x79\x10\xff\x75\x06\x80\x79\x03\x00",0},
+        {0x8C5630,"\x0f\xb6\x81\x68\x14\x00\x00\xc3","\x0f\xb6\x81\x68\x14\x00\x00\xc3",0}}
     local sigs = (detected_env=="steam") and steam_sigs or fl27_sigs
+    local sig3_addr = base_addr + (detected_env=="steam" and 0x41A823 or 0x41A803)
+    local any_shifted = false
     for i,s in ipairs(sigs) do
         local got = memory.read(base_addr+s[1],#s[2])
         if got~=s[2] then
             if detected_env=="steam" then
                 local lo=base_addr+math.max(0x1000,s[1]-0x60000)
                 local hi=base_addr+s[1]+0x60000
-                if h_search(s[2],lo,hi) then
-                    logf("Steam build guard #%d matched via AOB fallback near +0x%X", i, s[1])
+                local pat=s[3] or s[2]
+                local off=s[4] or 0
+                local hit=h_search(pat,lo,hi)
+                if hit then
+                    local resolved=hit+off
+                    any_shifted=true
+                    if i==3 then sig3_addr=resolved end
+                    logf("Steam build guard #%d matched via AOB at +0x%X (delta +0x%X)", i, resolved-base_addr, (resolved-base_addr)-s[1])
                 else
                     logf("Steam build guard miss #%d at +0x%X (got=%s)", i, s[1], got and "mismatch" or "nil")
                     return false
@@ -1027,6 +1156,22 @@ function H.build()
                 logf("FL27 build guard miss #%d at +0x%X (got=%s)", i, s[1], got and "mismatch" or "nil")
                 return false
             end
+        end
+    end
+    if detected_env=="steam" and (any_shifted or steam_shifted) then
+        steam_shifted = true
+        local dyn_mgr = resolve_mgr_ptr_from_sig3(sig3_addr)
+        if not dyn_mgr then
+            logf("Steam mgr_ptr_rva dynamic resolution failed near +0x%X", sig3_addr-base_addr)
+            return false
+        end
+        if dyn_mgr ~= active_cfg.mgr_ptr_rva then
+            logf("Steam mgr_ptr_rva resolved: 0x%X (was 0x%X)", dyn_mgr, active_cfg.mgr_ptr_rva)
+        end
+        active_cfg.mgr_ptr_rva = dyn_mgr
+        if not resolve_steam_rtti_vtables(base_addr) then
+            logf("Steam RTTI vtable resolution incomplete (owners/slot/state required)")
+            if not active_cfg.owners_vt or not active_cfg.slot_vt or not active_cfg.state_vt then return false end
         end
     end
     return true
@@ -1050,38 +1195,93 @@ function H.installPass()
         logf("Forward pass thresholds: no verified sites for %s", tostring(detected_env))
         return
     end
-    local applied={}
-    for _,p in ipairs(sites) do
+    local direct_ok=true
+    local work={}
+    for idx,p in ipairs(sites) do
         local ip,raw,to=p[1],p[2],p[3]
-        p.new=raw:sub(1,-5)..memory.pack("i32",to-ip-#raw)
+        local new_b=raw:sub(1,-5)..memory.pack("i32",to-ip-#raw)
         local data=memory.read(base_addr+ip,#raw)
-        if (data~=raw and data~=p.new) or memory.read(base_addr+to,4)~=p[4] then
-            H.pass="conflict" logf("Forward pass guard failed %X",ip) return
+        if (data~=raw and data~=new_b) or memory.read(base_addr+to,4)~=p[4] then
+            direct_ok=false
+            break
         end
-        p.original=data
+        work[idx]={ip=ip,raw=raw,new=new_b,original=data}
     end
-    local ok,complete=pcall(function()
-        for _,p in ipairs(sites) do
-            local raw=p[2]
-            if p.original==raw then
-                if memory.read(base_addr+p[1],#raw)~=raw then return false end
-                applied[#applied+1]=p
-                memory.write(base_addr+p[1]+#raw-4,p.new:sub(-4))
+    if not direct_ok and detected_env=="steam" and memory.search then
+        -- Dynamic masked-AOB fallback for shifted Steam 1.07.02 (own 16B float cave, zero .rdata offset dependency)
+        local specs={
+            {pre="\xf3\x44\x0f\x10\x35",pre_ctx="",post="\xf3\x44\x0f\x10\x25",orig_f=1.5,new_f=2.5},
+            {pre="\xf3\x0f\x10\x35",pre_ctx="",post="\xf3\x0f\x59\xf6\x0f\x2f\x73\x04",orig_f=5.0,new_f=6.0},
+            {pre="\xf3\x0f\x10\x35",pre_ctx="",post="\xeb\x45\x48\x8b\x4f\x30\xe8",orig_f=8.0,new_f=9.0},
+            {pre="\xf3\x0f\x10\x35",pre_ctx="\x45\x84\xe4\x74\x08",post="\xe8",orig_f=3.0,new_f=4.5},
+        }
+        local lo,hi=base_addr+0x2110000,base_addr+0x2150000
+        local dyn_hits={}
+        for idx,sp in ipairs(specs) do
+            local needle=sp.pre_ctx..sp.pre
+            local pos=lo
+            local found=nil
+            while pos<hi do
+                local h=h_search(needle,pos,hi)
+                if not h then break end
+                local ip=h+#sp.pre_ctx
+                local ilen=#sp.pre+4
+                if memory.read(ip+ilen,#sp.post)==sp.post then
+                    local disp=memory.unpack("i32",memory.read(ip+#sp.pre,4))
+                    local tgt=ip+ilen+disp
+                    if is_valid_mem(tgt,4,false) then
+                        local fv=memory.unpack("f",memory.read(tgt,4))
+                        if fv and math.abs(fv-sp.orig_f)<1e-3 then
+                            found={ip=ip-base_addr,raw=memory.read(ip,ilen),ilen=ilen,new_f=sp.new_f}
+                            break
+                        end
+                    end
+                end
+                pos=h+1
             end
-            if memory.read(base_addr+p[1],#raw)~=p.new then return false end
+            if not found then
+                H.pass="conflict"
+                logf("Forward pass dynamic AOB miss #%d (Steam 1.07.02)",idx)
+                return
+            end
+            dyn_hits[idx]=found
+        end
+        local cave=alloc_near(base_addr+dyn_hits[1].ip,64,base_addr)
+        if not cave then H.pass="error" logf("Forward pass dynamic float cave alloc failed") return end
+        local blob=memory.pack("f",2.5)..memory.pack("f",6.0)..memory.pack("f",9.0)..memory.pack("f",4.5)
+        memory.write(cave,blob)
+        if memory.read(cave,16)~=blob then H.pass="error" return end
+        work={}
+        for idx,dh in ipairs(dyn_hits) do
+            local to_abs=cave+(idx-1)*4
+            local new_b=dh.raw:sub(1,-5)..memory.pack("i32",to_abs-(base_addr+dh.ip+dh.ilen))
+            work[idx]={ip=dh.ip,raw=dh.raw,new=new_b,original=dh.raw}
+        end
+    elseif not direct_ok then
+        H.pass="conflict" logf("Forward pass guard failed") return
+    end
+    local applied={}
+    local ok,complete=pcall(function()
+        for _,p in ipairs(work) do
+            if p.original==p.raw then
+                if memory.read(base_addr+p.ip,#p.raw)~=p.raw then return false end
+                applied[#applied+1]=p
+                memory.write(base_addr+p.ip+#p.raw-4,p.new:sub(-4))
+            end
+            if memory.read(base_addr+p.ip,#p.raw)~=p.new then return false end
         end
         return true
     end)
     if not ok or not complete then
         for _,p in ipairs(applied) do
-            if memory.read(base_addr+p[1],#p[2])==p.new then
-                pcall(memory.write,base_addr+p[1]+#p[2]-4,p[2]:sub(-4))
+            if memory.read(base_addr+p.ip,#p.raw)==p.new then
+                pcall(memory.write,base_addr+p.ip+#p.raw-4,p.raw:sub(-4))
             end
         end
         H.pass="error" logf("Pass patch failed. Restart with tunePassing=false.") return
     end
     H.pass="2.5/6/9 +4.5"
-    logf("Forward pass 2.5/6/9, inner projected radius 4.5 verified")
+    logf("Forward pass 2.5/6/9, inner projected radius 4.5 verified%s", direct_ok and "" or " (dynamic cave)")
 end
 
 -- Registry caches are transient. Only accept a matching wrapper and backing object.
@@ -2044,8 +2244,8 @@ local function apply_shot_angle_freedom_patch()
 
     local search_fn = memory.search or memory.search_process
     local direct_map = active_cfg and active_cfg.shot_rvas or {}
-    local search_start = exe_base + 0x1000
-    local search_end = exe_base + 0x3500000
+    local search_start = exe_base + 0x2100000
+    local search_end = exe_base + 0x2150000
     local matched = {}
     for _, g in ipairs(gates) do
         local hit = nil
@@ -2058,18 +2258,22 @@ local function apply_shot_angle_freedom_patch()
             end
         end
         if not hit and search_fn then
-            local pos = search_start
-            while pos < search_end do
-                local ok, found = pcall(search_fn, g.aob, pos, search_end)
-                if not ok or not found then break end
-                local fnum = numeric_address(found)
-                local buf = memory.read(fnum, g.full_len)
-                if buf and #buf == g.full_len and g.check(buf) then
-                    hit = fnum
-                    break
+            local function scan_range(lo, hi)
+                local pos = lo
+                while pos < hi do
+                    local ok, found = pcall(search_fn, g.aob, pos, hi)
+                    if not ok or not found then break end
+                    local fnum = numeric_address(found)
+                    local buf = memory.read(fnum, g.full_len)
+                    if buf and #buf == g.full_len and g.check(buf) then
+                        return fnum
+                    end
+                    pos = fnum + 1
                 end
-                pos = fnum + 1
+                return nil
             end
+            hit = scan_range(search_start, search_end)
+               or scan_range(exe_base + 0x2080000, exe_base + 0x2200000)
         end
         if hit then
             matched[#matched + 1] = { gate = g, addr = hit }
@@ -2282,7 +2486,7 @@ function H.observe(s,owner,x,z,sign)
     local depth=x*dir
     local nearby,middle,seen=0,0,0
     for slot=(2-owner)*11,(2-owner)*11+10 do
-        local pm=H.ref(s.m,0x1DC0+slot*40,0x259B150,4,0x568)
+        local pm=H.ref(s.m,0x1DC0+slot*40,active_cfg.pm_vt,4,0x568)
         if pm then
             local buf=memory.read(pm+0x55C,12)
             if buf and #buf==12 then
@@ -2403,8 +2607,8 @@ function H.fluid(s,h,a)
     end
     if f.frame==stamp then return nil,nil,"Clock stopped | "..(f.label or "waiting") end
     f.frame=stamp
-    local b=H.ref(s.m,0x28,0x259AFB0,4,0x94)
-    local ai=H.ref(s.m,0x2950,0x259D590,8,0x26020)
+    local b=H.ref(s.m,0x28,active_cfg.ball_vt,4,0x94)
+    local ai=H.ref(s.m,0x2950,active_cfg.ai_vt,8,0x26020)
     local sign=H.int(s.h.r+0x254,1)
     local away=H.int(s.a.r+0x254,1)
     if not b or not ai or not ((sign==1 and away==255) or (sign==255 and away==1)) then

@@ -17,7 +17,7 @@
 --   [Home]   Reload FL27_KickoffRoutine_teams.txt live
 --   [End]    Cycle launch power (1.00 -> 1.15 -> 1.28 -> 1.40 -> 1.55)
 
-local M = { version = "0.3.1-test" }
+local M = { version = "0.3.2-test" }
 
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
@@ -62,6 +62,55 @@ local RET2_RVA  = ENV_TABLE.fl27.ret2
 local ORIG2     = "\xf3\x0f\x11\x8f\x60\x0e\x00\x00\x48\x8b\xcd\xc7\x87\x68\x0e\x00\x00\x00\x00\x80\x3f" -- 21 bytes
 local env_label = "FL27"
 
+local function search_addr(sig, lo, hi)
+    if not memory or not memory.search then return nil end
+    local ok, hit = pcall(memory.search, sig, lo, hi)
+    if not ok or not hit then return nil end
+    return tonumber(hit) or (ffi and tonumber(ffi.cast("uint64_t", hit))) or nil
+end
+
+local function resolve_rtti_vt(base, rtti_name)
+    local td_str = search_addr(rtti_name .. "\x00", base + 0x35F0000, base + 0x3660000)
+                or search_addr(rtti_name .. "\x00", base + 0x33A4000, base + 0x36D0000)
+    if not td_str then return nil end
+    local td_pat = memory.pack("i32", td_str - base - 0x10)
+    local function scan_col(lo, hi)
+        local pos = lo
+        while pos < hi do
+            local h = search_addr(td_pat, pos, hi)
+            if not h then return nil end
+            if memory.read(h - 0x0C, 4) == "\x01\x00\x00\x00" then return h - 0x0C end
+            pos = h + 1
+        end
+        return nil
+    end
+    local col = scan_col(base + 0x2C70000, base + 0x2CF0000) or scan_col(base + 0x2535000, base + 0x33A0000)
+    if not col then return nil end
+    local vt_ref = search_addr(memory.pack("i64", col), base + 0x2580000, base + 0x25F0000)
+                or search_addr(memory.pack("i64", col), base + 0x2535000, base + 0x33A0000)
+    if not vt_ref then return nil end
+    return (vt_ref + 8) - base
+end
+
+local function resolve_mgr_rva(base)
+    local sig3 = "\x49\x8b\x46\x08\x48\x8b\x48\x10\x48\x81\xc1\x48\xc1\x00\x00\x49\x89\x4e\x18"
+    local hit = search_addr(sig3, base + 0x3F0000, base + 0x450000)
+    if not hit then return nil end
+    local s3 = hit + 8
+    local lo = s3 - 0xD0
+    local buf = memory.read(lo, 0xD0)
+    if not buf or #buf < 7 then return nil end
+    for i = #buf - 6, 1, -1 do
+        local b1, b2, b3 = buf:byte(i, i + 2)
+        if b1 == 0x48 and b2 == 0x8B and (b3 == 0x05 or b3 == 0x0D) then
+            local disp = memory.unpack("i32", buf:sub(i + 3, i + 6))
+            local rva = (lo + (i - 1) + 7 + disp) - base
+            if rva >= 0x3600000 and rva <= 0x3800000 then return rva end
+        end
+    end
+    return nil
+end
+
 local function detect_env(base, exe_name)
     local order = (exe_name and string.find(string.lower(exe_name), "pes2021")) and { "steam", "fl27" } or { "fl27", "steam" }
     for _, key in ipairs(order) do
@@ -72,6 +121,22 @@ local function detect_env(base, exe_name)
             HOOK2_RVA, RET2_RVA = e.hook2, e.ret2
             env_label = e.label
             return key
+        end
+    end
+    -- Dynamic AOB + RTTI fallback for shifted Steam builds (e.g. Official Steam 1.07.02)
+    if memory.search then
+        local h1 = search_addr(ORIG1, base + 0x2100000, base + 0x2150000)
+        local h2 = search_addr(ORIG2, base + 0x960000, base + 0x9A0000)
+        if h1 and h2 then
+            local mgr = resolve_mgr_rva(base)
+            local bvt = resolve_rtti_vt(base, ".?AVBallInfoRef@registry@match@@")
+            if mgr and bvt then
+                MATCH_MGR_RVA, BALL_VT_RVA = mgr, bvt
+                HOOK1_RVA, RET1_RVA = h1 - base, (h1 - base) + #ORIG1
+                HOOK2_RVA, RET2_RVA = h2 - base, (h2 - base) + #ORIG2
+                env_label = "Steam (AOB)"
+                return "steam"
+            end
         end
     end
     return nil
