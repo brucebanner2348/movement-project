@@ -988,28 +988,45 @@ local function h_search(sig, lo, hi)
     return ok and hit or nil
 end
 function H.build()
-    if not vq_mbi or vq_size~=48 then return false end
-    if detected_env~="fl27" and detected_env~="steam" then return false end
-    local sigs={
+    if not vq_mbi or vq_size~=48 then
+        logf("%s build check failed: VirtualQuery unavailable (vq_mbi=%s vq_size=%s)", tostring(detected_env), tostring(vq_mbi~=nil), tostring(vq_size))
+        return false
+    end
+    if detected_env~="fl27" and detected_env~="steam" then
+        logf("Build check failed: unsupported env=%s", tostring(detected_env))
+        return false
+    end
+    local fl27_sigs={
         {0x8C5E20,"\x83\xfa\x02\x77\x02\x89\x11\xc3"},
         {0x4F84BB,"\x89\x81\xa4\xb8\x00\x00"},
         {0x41A803,"\x48\x81\xc1\x48\xc1\x00\x00"},
         {0x8C5344,"\x41\x8b\x84\x8a\xc8\x08\x00\x00"},
         {0xA55F20,"\x83\x79\x10\xff\x75\x06\x80\x79\x03\x00"},
         {0x8C5360,"\x0f\xb6\x81\x68\x14\x00\x00\xc3"}}
-    if detected_env=="fl27" then
-        for _,s in ipairs(sigs) do
-            if memory.read(base_addr+s[1],#s[2])~=s[2] then return false end
-        end
-        return true
-    end
-    -- Steam PES 2021 (1.07.01 / 1.07.02): verify exact instruction sequences via bounded AOB
-    for _,s in ipairs(sigs) do
-        local lo=base_addr+math.max(0x1000,s[1]-0x60000)
-        local hi=base_addr+s[1]+0x60000
-        if not h_search(s[2],lo,hi) then
-            logf("Steam build guard miss near +0x%X",s[1])
-            return false
+    local steam_sigs={
+        {0x8C60F0,"\x83\xfa\x02\x77\x02\x89\x11\xc3"},
+        {0x4F870B,"\x89\x81\xa4\xb8\x00\x00"},
+        {0x41A823,"\x48\x81\xc1\x48\xc1\x00\x00"},
+        {0x8C5614,"\x41\x8b\x84\x8a\xc8\x08\x00\x00"},
+        {0xA56140,"\x83\x79\x10\xff\x75\x06\x80\x79\x03\x00"},
+        {0x8C5630,"\x0f\xb6\x81\x68\x14\x00\x00\xc3"}}
+    local sigs = (detected_env=="steam") and steam_sigs or fl27_sigs
+    for i,s in ipairs(sigs) do
+        local got = memory.read(base_addr+s[1],#s[2])
+        if got~=s[2] then
+            if detected_env=="steam" then
+                local lo=base_addr+math.max(0x1000,s[1]-0x60000)
+                local hi=base_addr+s[1]+0x60000
+                if h_search(s[2],lo,hi) then
+                    logf("Steam build guard #%d matched via AOB fallback near +0x%X", i, s[1])
+                else
+                    logf("Steam build guard miss #%d at +0x%X (got=%s)", i, s[1], got and "mismatch" or "nil")
+                    return false
+                end
+            else
+                logf("FL27 build guard miss #%d at +0x%X (got=%s)", i, s[1], got and "mismatch" or "nil")
+                return false
+            end
         end
     end
     return true
@@ -2123,7 +2140,10 @@ function M.init(ctx)
     H.reset()
     ctx.register("overlay_on",M.overlay_on)
     ctx.register("key_down",M.key_down)
-    if not detect_environment(ctx) or not H.build() then
+    if not detect_environment(ctx) then
+        H.note=string.format("%s env detect failed (base=%s)",detected_env or "EXE",safe_hex(base_addr)) logf(H.note) return
+    end
+    if not H.build() then
         H.note=string.format("%s build check failed",detected_env or "EXE") logf(H.note) return
     end
     resolve_table_address()

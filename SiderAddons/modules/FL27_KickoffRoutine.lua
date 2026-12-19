@@ -1,4 +1,4 @@
--- FL27_KickoffRoutine.lua v0.3-test - CPU-only PSG-style kickoff routine (FL27 & Steam PES 2021)
+-- FL27_KickoffRoutine.lua v0.3.1-test - CPU-only PSG-style kickoff routine (FL27 & Steam PES 2021)
 -- Standalone Sider module (does NOT modify FL_2027.exe / PES2021.exe on disk, dt18, FHE 3.5, or DfLineCap).
 --
 -- Behavior for configured CPU teams only (default list in FL27_KickoffRoutine_teams.txt):
@@ -17,7 +17,7 @@
 --   [Home]   Reload FL27_KickoffRoutine_teams.txt live
 --   [End]    Cycle launch power (1.00 -> 1.15 -> 1.28 -> 1.40 -> 1.55)
 
-local M = { version = "0.3-test" }
+local M = { version = "0.3.1-test" }
 
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
@@ -130,6 +130,9 @@ local state = {
     runs = 0,
     saved_889c = nil, -- saved 11 u32s (44 bytes) from w-copy before press
     saved_889c_addr = nil,
+    saved_889c_m = nil,
+    saved_889c_side = nil,
+    idle_div = 0,
 }
 
 for k, v in pairs(DEFAULT_TEAMS) do state.teams[k] = v; state.team_count = state.team_count + 1 end
@@ -423,11 +426,30 @@ local function arm_launch(pid, angle_deg, power)
 end
 
 local function restore_press_marks()
-    if state.saved_889c and state.saved_889c_addr then
-        pcall(memory.write, state.saved_889c_addr, state.saved_889c)
+    -- Re-validate live MatchManager + TeamContext before writing (prevents TLSF UAF on return-to-menu)
+    if state.saved_889c and state.saved_889c_addr and state.saved_889c_m and state.saved_889c_side ~= nil then
+        local m = r_u64(state.base + MATCH_MGR_RVA)
+        if m ~= 0 and m == state.saved_889c_m and r_u64(m + 0x28) == state.base + BALL_VT_RVA then
+            local res = r_u64(m + 0x1910 + 0x28 * state.saved_889c_side + 16)
+            if res ~= 0 then
+                local tb = r_u64(res + 16)
+                if tb ~= 0 and (tb + 0xC148 + 0x889C) == state.saved_889c_addr then
+                    pcall(memory.write, state.saved_889c_addr, state.saved_889c)
+                end
+            end
+        end
     end
     state.saved_889c = nil
     state.saved_889c_addr = nil
+    state.saved_889c_m = nil
+    state.saved_889c_side = nil
+end
+
+local function clear_press_marks_no_write()
+    state.saved_889c = nil
+    state.saved_889c_addr = nil
+    state.saved_889c_m = nil
+    state.saved_889c_side = nil
 end
 
 local function reset_sm()
@@ -581,6 +603,8 @@ local function apply_corner_press(m, ko_side, ko_dir, flank, half_len, half_wid)
         if not orig or #orig ~= 44 then return end
         state.saved_889c = orig
         state.saved_889c_addr = w_addr
+        state.saved_889c_m = m
+        state.saved_889c_side = ko_side
     end
     -- Score opponent players closest to target corner flag
     local opp_side = 1 - ko_side
@@ -636,6 +660,16 @@ local function apply_corner_press(m, ko_side, ko_dir, flank, half_len, half_wid)
     end
 end
 
+function M.context_reset(ctx)
+    disarm()
+    clear_press_marks_no_write()
+    state.phase = "IDLE"
+    state.ko_side = nil
+    state.ko_team = nil
+    state.kicker_pid = nil
+    state.armed_pid = nil
+end
+
 function M.set_teams(ctx, home, away)
     state.home_id = home
     state.away_id = away
@@ -644,6 +678,10 @@ end
 
 function M.display_frame(ctx)
     if not state.enabled or not is_hooked() or not state.cave then return end
+    if state.phase == "IDLE" then
+        state.idle_div = (state.idle_div + 1) % 6
+        if state.idle_div ~= 0 then return end
+    end
     local hid = state.home_id or (ctx and ctx.home_team)
     local aid = state.away_id or (ctx and ctx.away_team)
     if not hid or not aid then return end
@@ -819,6 +857,7 @@ function M.init(ctx)
         return
     end
     load_team_list(ctx)
+    ctx.register("context_reset", M.context_reset)
     ctx.register("set_teams", M.set_teams)
     ctx.register("display_frame", M.display_frame)
     ctx.register("key_down", M.key_down)
