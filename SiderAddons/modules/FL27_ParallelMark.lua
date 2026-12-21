@@ -25,7 +25,7 @@
 --   [Page Up]   Toggle parallel marking ON / OFF (sets active_mask = 0 immediately)
 --   [Page Down] Toggle native hook / exact 15B stock rollback
 
-local M = { version = "0.1.2-test" }
+local M = { version = "0.2.0-test" }
 
 -- Set after verifying exact PlayerMatch stamina float offset (range 0.0..1.0) in a live match probe.
 local STAMINA_OFF = nil
@@ -274,6 +274,7 @@ local function clear_gpu_targets()
         state.last_mask = 0
     end
     state.pairs = {}
+    state.press=nil
     state.pair_count = 0
     state.avg_u = 0.0
 end
@@ -363,7 +364,7 @@ local function read_human_owners(m)
         local f16 = string.sub(b, j + 17, j + 20)
         if (f16 ~= "\xff\xff\xff\xff" or string.byte(b, j + 4) ~= 0) and string.byte(b, j + 14) == 0 then
             local s = string.byte(b, j + 1)
-            if s == 0 then h = true elseif s == 2 then a = true end
+            if s == 0 then h = true elseif s == 2 then a = true elseif s~=1 then return nil end
         end
     end
     return (h and 1 or 0) + (a and 2 or 0)
@@ -449,17 +450,112 @@ local function update_side(m, side, opp_side, match_min, pos, pms, mask_ref, ent
     state.cover_margin = margin
     local cb_cover_ok = (cover_pid ~= nil and margin > COVER_MIN_MARGIN)
 
+    local f=state.ball
+    local special={} local pressing=false
+    if f then
+        if not plan or plan<0 or plan>2 or ment<0 or ment>4 then return end
+        if roles[1]~=0 or not cover_pid then return end
+        local function guide(id,adv,z,u)
+            if not id or id==cover_pid or special[id] then return end
+            local p=pos[id]
+            local tx=p.x+clamp(own_sign*adv-p.x,-8,8)
+            local tz=p.z+clamp(z-p.z,-8,8)
+            special[id]={clamp(tx,-51.5,51.5),clamp(tz,-33,33),u}
+        end
+        local sideZ=f.z>=0 and 1 or -1
+        local function dist(p) return math.sqrt((p.x-f.x)^2+(p.z-f.z)^2) end
+        local line,n,mid,nearest,behind=0,0,-100,100,0
+        local dm,wing,am,far,back
+        local depth=f.x*own_sign
+        for j=1,10 do
+            local id=side*11+j
+            local p,r=pos[id],roles[j+1]
+            local a=p.x*own_sign
+            nearest=math.min(nearest,dist(p))
+            if a>depth+2 then behind=behind+1 end
+            if r==1 then line=line+a n=n+1 end
+            if r==4 or r==5 then
+                mid=math.max(mid,a)
+                if not dm or r==4 and roles[dm-side*11+1]~=4 or (r==roles[dm-side*11+1] and a>pos[dm].x*own_sign) then dm=id end
+            end
+            if (r==6 or r==7 or r==9 or r==10) and p.z*sideZ>0 and (not wing or dist(p)<dist(pos[wing])) then wing=id end
+            if r==8 and (not am or dist(p)<dist(pos[am])) then am=id end
+            if (r==2 or r==3) and p.z*sideZ<0 then back=id end
+        end
+        if n<2 then return end
+        line=line/n
+        if f.side==side then
+            -- Leave attacking runs alone while three outfielders provide cover.
+            if depth<0 and behind<3 and back and back~=f.id then
+                guide(back,math.max(depth+4,line-9),-sideZ*13,.28)
+            end
+            for id,t in pairs(special) do
+                entry_writes[id]=f32_b(t[1])..f32_b(t[2])..f32_b(t[3])..u32_b(1)
+                mask_ref[1]=mask_ref[1]+2^id
+            end
+            return
+        end
+        local wide=depth>0 and math.abs(f.z)>18
+        local pr=state.press
+        if not pr or pr.side~=side or pr.sign~=sideZ or f.tick<pr.tick or f.tick-pr.tick>18 then
+            pr={side=side,sign=sideZ} state.press=pr
+        end
+        pr.tick=f.tick
+        if not wide or line-mid<10 then pr.start=nil pr.active=false
+        elseif nearest>5 and line-mid>13 then
+            pr.start=pr.start or f.tick
+            if f.tick-pr.start>=12 then pr.active=true end
+        elseif not pr.active then pr.start=nil end
+        if pr.active then guide(dm,line-9,sideZ*4,.48) end
+        if wide and nearest>5 then
+            local close=wing
+            if not wing or pos[wing].x*own_sign<depth-3 then close=am or wing end
+            if close and dist(pos[close])<22 then pressing=true guide(close,depth+1.6,f.z-2*sideZ,.38) end
+            if wing~=close then guide(wing,depth-2,f.z-4*sideZ,.28) end
+        end
+        if depth>15 and math.abs(f.z)>8 then
+            -- Cover the most advanced free far-side runner with a spare midfielder.
+            local runner,best=nil,-100
+            for j=1,10 do
+                local p=pos[opp_side*11+j]
+                local a=p.x*own_sign
+                if p.z*sideZ<0 and math.abs(p.z)<19 and a>line-13 and a<=line+1 and a>best then
+                    local d=100
+                    for k=1,10 do
+                        local v=pos[side*11+k]
+                        d=math.min(d,(v.x-p.x)^2+(v.z-p.z)^2)
+                    end
+                    if d>25 then runner=p best=a end
+                end
+            end
+            if runner then
+                local limit=18^2
+                for j=1,10 do
+                    local id=side*11+j
+                    local p,r=pos[id],roles[j+1]
+                    local d=(p.x-runner.x)^2+(p.z-runner.z)^2
+                    if (r==5 or r==8 or r==6 or r==7 or r==9 or r==10) and id~=dm and not special[id] and dist(p)>5 and d<limit then far=id limit=d end
+                end
+                guide(far,math.min(line,best+1.5),runner.z,.34)
+            end
+        end
+    end
     -- Collect eligible defenders (roles 1..5: CB, LB, RB, DMF, CMF), skipping cover CB
     local used_opp = {}
     local new_pairs = {}
     local assigned = 0
     local u_sum = 0.0
 
+    for id,t in pairs(special) do
+        entry_writes[id]=f32_b(t[1])..f32_b(t[2])..f32_b(t[3])..u32_b(1)
+        mask_ref[1]=mask_ref[1]+2^id
+        u_sum=u_sum+t[3] assigned=assigned+1
+    end
     for slot = 1, 10 do
         if assigned >= MAX_PAIRS then break end
         local role = roles[slot + 1]
         local dpid = side * 11 + slot
-        if (role >= 1 and role <= 5) and dpid ~= cover_pid and pos[dpid] then
+        if (role >= 1 and role <= 5) and dpid ~= cover_pid and not special[dpid] and pos[dpid] then
             local dp = pos[dpid]
             local is_cb = (role == 1)
             local prev = state.pairs[dpid]
@@ -489,6 +585,13 @@ local function update_side(m, side, opp_side, match_min, pos, pms, mask_ref, ent
                 local stam = read_player_stamina(pms[dpid] or 0)
                 local cover_ok = (not is_cb) or cb_cover_ok
                 local u, tu = M.calc_urgency(match_min, stam, ment, best_d, cover_ok)
+                if f then
+                    u=math.min(u,is_cb and .30 or .48)
+                    if is_cb and (cover_adv-dp.x*own_sign>6 or math.abs(op.z)>20 or best_d>9) then u=0 end
+                    if role==4 and (math.abs(op.z)>15 or cover_adv-op.x*own_sign>13) then u=0 end
+                    if best_d>14 then u=0 end
+                    if best_opp==f.id and pressing and best_d>5 then u=0 end
+                end
                 state.last_time_u = tu
                 if u >= 0.05 then
                     -- Place target slightly goal-side of opponent (tighter when u is high)
@@ -526,6 +629,19 @@ function M.display_frame(ctx)
     if own == nil then clear_gpu_targets(); return end
 
     local mi = ref_body(m + 0x258, 8)
+    state.ball=nil
+    if env_cfg.label=="FL27" then
+        if mi==0 or r_i32(mi+0x116C)~=1 or r_u64(m+0x2950)~=state.base+0x259D590 then clear_gpu_targets() return end
+        local c=ctx.fhe_coach37
+        if c and c.game==mi and c.m==m and c.own==own and c.home==ctx.home_team and c.away==ctx.away_team then own=0 end
+        local ai,b=ref_body(m+0x2950,8),ref_body(m+0x28,4)
+        if ai==0 or b==0 then clear_gpu_targets() return end
+        local raw=memory.read(ai+0x2601C,4)
+        local id=raw and #raw==4 and memory.unpack("i32",raw)
+        local x,y,z=r_vec3(b+0x88)
+        if not id or id<0 or id>21 or not x or not (math.abs(x)<=52.6 and math.abs(z)<=34.1 and y>=0 and y<30) then clear_gpu_targets() return end
+        state.ball={id=id,side=math.floor(id/11),tick=r_i32(mi+0x1198),x=x,z=z}
+    end
     local match_min = (ctx and ctx.match_minute) or (mi ~= 0 and r_i32(mi + 0x1198) / 3600.0) or 0.0
     if match_min < 0 then match_min = 0 end
 
@@ -539,6 +655,13 @@ function M.display_frame(ctx)
         end
     end
 
+    if state.ball then
+        for j=0,21 do
+            local p=pos[j]
+            if not p or not (math.abs(p.x)<60 and math.abs(p.z)<42) then clear_gpu_targets() return end
+        end
+        if r_i32(mi+0x1198)~=state.ball.tick then clear_gpu_targets() return end
+    end
     local prev_pairs = state.pairs
     state.pairs = {}
     state.pair_count = 0
@@ -574,6 +697,8 @@ function M.display_frame(ctx)
 
     -- Write blended target entries before updating active_mask
     local d_base = state.cave + DATA_OFF
+    if state.ball and (r_i32(mi+0x116C)~=1 or r_i32(mi+0x1198)~=state.ball.tick) then clear_gpu_targets() return end
+    if state.last_mask~=0 then memory.write(d_base+0x10,u32_b(0)) end
     for pid, blob in pairs(entry_writes) do
         pcall(memory.write, d_base + ENTRY_BASE + pid * 16, blob)
     end

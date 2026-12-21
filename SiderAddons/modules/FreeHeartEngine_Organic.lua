@@ -1,6 +1,6 @@
--- Movement Project | FHE Organic 3.5 | FL27 & Steam PES 2021 exhibition test
+-- Movement Project | FHE Organic 3.7-test | FL27 & Steam PES 2021 exhibition test
 -- CPU-only per-team mentality and P1/P3. The existing difficulty adjustments are match-wide.
--- 4 dynamics, 5 CPU P3 test, 6 preset control, 8 mentality, 9 panel, 0 duel.
+-- 2 audit, 3 CpuLevel, 4 dynamics, 5 CPU P3 test, 6 preset control, 8 mentality, 9 panel, 0 duel.
 -- Pair with FreeHeartEngine/teams.txt, presets.txt and the matching EDIT.
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
@@ -145,7 +145,7 @@ local function alloc_near(target, size, exe_base)
     return nil
 end
 
-local M = { version = "3.5.1 FL27+Steam" }
+local M = { version = "3.7-test FL27+Steam" }
 _G.FREEHEARTENGINE_ORGANIC = M
 
 local current_ctx = nil
@@ -155,8 +155,6 @@ local detected_env = "detecting"
 local detected_name = "Detecting Executable..."
 local base_addr = nil
 local table_base = nil
-local original_table = {}
-local original_slot0_bytes = {}
 local has_vanilla_backup = false
 local is_initialized = false
 local engine_enabled = true
@@ -166,10 +164,6 @@ local duel_neutralizer_enabled = true   -- ON by default: removes Konami scripte
 local legend_ai_fix1_active = false
 local legend_ai_fix2_active = false
 local div_zero_guard_active = false
-
--- Safety & Guardrail Constants
-local TRAP_DECISION_LOCK = 1.00
-local GK_VIGILANCE_LOCK  = 1.00
 
 -- Teams Database & Tactical Styles
 local teams_db = {}
@@ -288,12 +282,6 @@ local home_id = nil
 local away_id = nil
 local home_score = 0
 local away_score = 0
-local prev_home_score = 0
-local prev_away_score = 0
-local last_goal_minute = -99
-local last_goal_side = 0 -- 1=Home scored, -1=Away scored, 0=none
-local kickoff_grace_until_min = -1
-
 local DEFAULT_TEAM_INFO = {
     profile = 4, ovr = 75, support_range = 5, compactness = 5,
     def_line = 5, atk_style = 0, def_style = 0, pressing = 0, atk_area = 0
@@ -308,8 +296,6 @@ local away_ovr = 75
 local live_ovr_resolved = false
 local home_style_name = "Balanced (Pragmatic)"
 local away_style_name = "Balanced (Pragmatic)"
-local home_state_str = "Tactical Composure"
-local away_state_str = "Tactical Composure"
 local home_mentality = 2 -- 0=Full Blue, 1=Blue, 2=Green, 3=Red, 4=Full Red
 local away_mentality = 2
 local home_quick_preset = 0 -- 0=P1 Main, 1=P2 Defensive, 2=P3 Attacking
@@ -330,76 +316,9 @@ local last_update_min = -1
 local last_update_period = -1
 local last_update_diff = -1
 local match_state_dirty = true
-local current_difficulty = 4
+local current_difficulty = nil
 local last_frame_tick_clock = 0
 local frame_counter = 0
-
--- Reusable buffers & write-through dirty caches to avoid per-frame allocations / stalls
-local row_float_buf = (ffi ~= nil) and ffi.new("float[7]") or nil
-local row_temp_vals = { 0, 0, 0, 0, 0, 0, 0 }
-local last_row_bytes = {}
-local last_row_nums = {}
-local last_mem_cache = {
-    h_ment_ctx = nil, a_ment_ctx = nil,
-    h_sc_ctx = nil, a_sc_ctx = nil,
-    h_qp_ctx = nil, a_qp_ctx = nil,
-    h_unlock_ctx = nil, a_unlock_ctx = nil,
-    h_ment = nil, a_ment = nil,
-    h_qp = nil, a_qp = nil,
-    h_atk1 = nil, h_atk2 = nil, h_def1 = nil, h_def2 = nil,
-    a_atk1 = nil, a_atk2 = nil, a_def1 = nil, a_def2 = nil,
-}
-local last_posture_key_h = nil
-local last_posture_key_a = nil
-
-local function reset_write_caches()
-    for k in pairs(last_row_bytes) do
-        last_row_bytes[k] = nil
-    end
-    for k in pairs(last_row_nums) do
-        last_row_nums[k] = nil
-    end
-    last_mem_cache.h_ment_ctx = nil
-    last_mem_cache.a_ment_ctx = nil
-    last_mem_cache.h_sc_ctx = nil
-    last_mem_cache.a_sc_ctx = nil
-    last_mem_cache.h_qp_ctx = nil
-    last_mem_cache.a_qp_ctx = nil
-    last_mem_cache.h_unlock_ctx = nil
-    last_mem_cache.a_unlock_ctx = nil
-    last_mem_cache.h_ment = nil
-    last_mem_cache.a_ment = nil
-    last_mem_cache.h_qp = nil
-    last_mem_cache.a_qp = nil
-    last_mem_cache.h_atk1 = nil
-    last_mem_cache.h_atk2 = nil
-    last_mem_cache.h_def1 = nil
-    last_mem_cache.h_def2 = nil
-    last_mem_cache.a_atk1 = nil
-    last_mem_cache.a_atk2 = nil
-    last_mem_cache.a_def1 = nil
-    last_mem_cache.a_def2 = nil
-end
-
--- Live Telemetry Snapshot (for Detailed HUD & Verification)
-local live_telem = {
-    pulse = 0.0,
-    pulse_label = "Balanced Rhythm",
-    momentum = 0.0,
-    tempo = 1.0,
-    eff_scale = 0.90,
-    legend_eff = 90.0,
-    react_delta = 0.28,
-    tick_delta = 6.0,
-    bias_delta = 0.35,
-    timing_delta = 0.22,
-    duel_grace = 1.60,
-}
-
--- UI Controls
-local overlay_mode = "compact" -- "compact", "detailed", "off"
-local status_msg = "FreeHeartEngine Organic v3.5 Active. [9] HUD | [0] Duel | [8] Mentality | [6] Presets"
-local status_msg_time = 0
 
 -- ==============================================================================
 -- 1. ADDRESS REPOSITORY & ENVIRONMENT CONFIGURATION
@@ -590,11 +509,6 @@ local function get_base()
     return 0x140000000
 end
 
-local function set_status(msg, duration)
-    status_msg = msg
-    status_msg_time = os.clock() + (duration or 3.0)
-end
-
 -- ==============================================================================
 -- 3. ENVIRONMENT RESOLUTION & TABLE DETECTION
 -- ==============================================================================
@@ -732,22 +646,92 @@ local function resolve_table_address()
     return nil
 end
 
-local function backup_vanilla_table()
-    if not table_base or has_vanilla_backup then return end
-    original_table = {}
-    original_slot0_bytes = {}
-    for r = 0, 33 do
-        original_table[r] = {}
-        local r_addr = table_base + (r * 32)
-        original_slot0_bytes[r] = memory.read(r_addr, 4) or "\x00\x00\x00\x00"
-        for slot = 1, 7 do
-            local off = slot * 4
-            local raw = memory.read(r_addr + off, 4)
-            original_table[r][slot] = (raw and memory.unpack("f", raw)) or 1.0
+-- CpuLevel is shared by the entire match. Only numeric rows have tunable
+-- magnitudes. Preserve every switch (including the native tier split on
+-- PressDelaySwitch), unknown row, slot-zero flag and Beginner–Regular value.
+local CPU = {
+    enabled=true, status="native", original={}, written={},
+    numeric={0,2,11,12,13,32},
+    switches={3,4,5,6,7,8,9,10,14,15,16,17,20,21,22,28,29,30,31,33},
+    unknown={1,18,19,23,24,25,26,27}
+}
+
+-- Timing floors and marking ceilings, Professional through Legend.
+-- Each column is anchored separately. Shorter waits and closer marking
+-- must never exceed the native ability of that tier.
+CPU.curve = {
+    [ROW_MAP.GkWaitMult]      = {2.10,1.64,1.19,0.84},
+    [ROW_MAP.DefPosInterval]  = {15,13,7,4},
+    [ROW_MAP.DefMarkDistBias] = {1.66,1.16,0.57,0.34},
+    [ROW_MAP.ActionDelayAdd]  = {0.62,0.47,0.36,0.27},
+    [ROW_MAP.DefMarkCap]      = {87,90,92,94},
+    [ROW_MAP.WaitTimeAdd]     = {3.85,3.35,2.00,1.32},
+}
+
+function CPU.backup()
+    if has_vanilla_backup then return true end
+    if not table_base then return false end
+    local snapshot={}
+    for r=0,33 do
+        local bytes=memory.read(table_base+r*32,32)
+        if not bytes or #bytes~=32 then
+            logf("CpuLevel: incomplete row %d, no tuning",r)
+            return false
+        end
+        snapshot[r]=bytes
+        if CPU.curve[r] then
+            local prev
+            for slot=1,7 do
+                local v=memory.unpack("f",bytes:sub(slot*4+1,slot*4+4))
+                if not v or not (v>=0 and v<=100) or
+                   (prev and ((r==ROW_MAP.DefMarkCap and v<prev) or
+                              (r~=ROW_MAP.DefMarkCap and v>prev))) then
+                    logf("CpuLevel: unexpected row %d slot %d, no tuning",r,slot)
+                    return false
+                end
+                prev=v
+            end
         end
     end
-    has_vanilla_backup = true
-    logf("Original untouched Vanilla 34-Row Table (Slot 0 + Tiers 1..7) backed up safely.")
+    CPU.original=snapshot
+    has_vanilla_backup=true
+    logf("CpuLevel: captured 34 rows. 6 numeric, 20 native switches, 8 protected. Slots 4-7 only.")
+    return true
+end
+
+-- Explicit diagnostic only. Never interpret an unknown row as a tuning knob.
+function CPU.audit()
+    if not has_vanilla_backup then
+        logf("CpuLevel: no valid snapshot")
+        return
+    end
+    local labels={}
+    for _,r in ipairs(CPU.unknown) do labels[r]="unmapped" end
+    for _,r in ipairs(CPU.switches) do labels[r]="switch" end
+    for name,r in pairs(ROW_MAP) do labels[r]=name end
+    logf("CpuLevel %s | %s | %s",DIFFICULTY_NAMES[current_difficulty] or "?",CPU.status,CPU.key or "-")
+    for r=0,33 do
+        local live=memory.read(table_base+r*32,32)
+        if live and #live==32 then
+            local before=CPU.original[r]
+            local values={}
+            for slot=1,7 do
+                local i=slot*4+1
+                local a,b=before:sub(i,i+3),live:sub(i,i+3)
+                local function show(bytes)
+                    if labels[r]=="unmapped" then
+                        return string.format("%02X%02X%02X%02X",bytes:byte(1,4))
+                    end
+                    return string.format("%.3f",memory.unpack("f",bytes))
+                end
+                values[slot]=a==b and show(a) or show(a).."->"..show(b)
+            end
+            logf("CpuLevel %02d %s | %s%s",r,labels[r],table.concat(values," "),
+                live:sub(1,4)~=before:sub(1,4) and " | FLAG CHANGED" or "")
+        else
+            logf("CpuLevel %02d unreadable",r)
+        end
+    end
 end
 
 -- ==============================================================================
@@ -755,12 +739,6 @@ end
 -- ==============================================================================
 local DUEL_ORIG = "\xF3\x41\x0F\x59\xF9" -- mulss xmm7, xmm9
 local DUEL_NOP  = "\x90\x90\x90\x90\x90" -- nop nop nop nop nop
-
-local CPULEVEL_GETTER_SIG   = "\x4C\x63\xC2\x41\x83\xF8\x21\x0F\x87\xF0\x00\x00\x00\x44\x8B\x09"
-local CPULEVEL_ORIG_4       = "\x4C\x63\xC2\x41" -- movsxd r8, edx; cmp r8d, ...
-local CPULEVEL_BYPASS_4     = "\x0F\x57\xC0\xC3" -- xorps xmm0, xmm0; ret
-local resolved_cpulevel_getter = nil
-
 
 local function apply_duel_neutralizer(enable)
     if not resolved_duel_addr then return false end
@@ -796,139 +774,111 @@ local function clamp(v, lo, hi)
     return v
 end
 
-local function write_cached_row(row_idx)
-    if not table_base then return end
-    local cached = last_row_nums[row_idx]
-    if cached then
-        local same = true
-        for s = 1, 7 do
-            if cached[s] ~= row_temp_vals[s] then
-                same = false
-                break
+-- The saved EDIT sliders are the main signal. Profile IDs supply a small
+-- bias so custom databases with different profile conventions still work.
+--                       press, cover, directness
+CPU.style = {
+    { 0.04, 0.00,-0.16}, -- possession
+    { 0.16,-0.06, 0.03}, -- high press
+    {-0.04, 0.06, 0.12}, -- counter
+    { 0.00, 0.00, 0.00}, -- balanced
+    {-0.03, 0.00, 0.16}, -- direct
+    {-0.16, 0.14,-0.04}, -- low block
+}
+
+-- Outfield role weights indexed by the EDIT role code (CB through CF).
+CPU.roleDepth={-0.30,-0.19,-0.19,-0.24,0,0.05,0.05,0.22,0.36,0.36,0.32,0.50}
+
+function CPU.identity(info,x)
+    local bias=CPU.style[info.profile] or CPU.style[4]
+    local intent=(x.level-2)/2
+    -- Only trust an observed, paired preset. P3 may add cover rather
+    -- than forwards. A pending request never changes the row values.
+    local shape,width=0,0
+    if x.roles then
+        -- Sorted role codes from presets.txt. A supporting SS or AMF
+        -- commits less depth than another CF. Wide outlets stretch cover.
+        for code in x.roles:gmatch("%x") do
+            local role=tonumber(code,16)
+            shape=shape+(CPU.roleDepth[role] or 0)
+            if role==6 or role==7 or role==9 or role==10 then width=width+1 end
+        end
+        shape=clamp(shape,-1,1)
+        width=clamp(width/4,0,1)
+    end
+    local press=0.40*(1-info.pressing)+0.20*(1-info.def_style)
+        +0.35*info.def_line/10+bias[1]+0.09*intent+0.05*shape
+    local cover=0.65*info.compactness/10+0.20*info.def_style
+        +0.10*(1-info.def_line/10)+bias[2]-0.08*intent-0.08*shape-0.04*width
+    local direct=0.44*info.support_range/10+0.30*(1-info.atk_style)
+        +0.09*(1-info.atk_area)+bias[3]+0.12*intent+0.09*shape+0.04*width
+    return {press=clamp(press,0,1),cover=clamp(cover,0,1),direct=clamp(direct,0,1)}
+end
+
+-- Higher press trades faster defensive updates for a looser block.
+-- More direct teams release sooner, but retain a minimum action delay.
+-- No score, time, OVR, random wave or comeback multiplier enters this path.
+function CPU.value(r,slot,native,attack,defence,box)
+    if slot<4 or slot>7 or not CPU.curve[r] then return native end
+    local v=CPU.curve[r][slot-3]
+    local press,cover,pace=defence.press-0.5,defence.cover-0.5,attack.direct-0.5
+    if r==ROW_MAP.GkWaitMult then
+        if box then return native end
+        -- Keep goalkeeper timing independent of outfield tactics.
+    elseif r==ROW_MAP.DefPosInterval then
+        v=math.floor(v-3*press+0.5)
+    elseif r==ROW_MAP.DefMarkDistBias then
+        v=v-0.22*cover+0.10*press
+        if box then v=v-0.06 end
+    elseif r==ROW_MAP.ActionDelayAdd then
+        v=v-0.16*pace
+    elseif r==ROW_MAP.DefMarkCap then
+        return math.min(native,v+3*cover-press)
+    elseif r==ROW_MAP.WaitTimeAdd then
+        v=v-0.60*pace-0.38*press
+    end
+    return math.max(native,v)
+end
+
+-- Restore only bytes we own. A different mod may be using this table.
+function CPU.restore()
+    for _,r in ipairs(CPU.numeric) do
+        local old=CPU.written[r]
+        if old then
+            local addr=table_base+r*32+16
+            local native=CPU.original[r]:sub(17)
+            if memory.read(addr,16)==old then memory.write(addr,native) end
+            if memory.read(addr,16)~=native then
+                CPU.fault=true
+                logf("CpuLevel: row %d changed or failed to restore, check Sider mods and restart",r)
             end
-        end
-        if same then return end
-    else
-        cached = { 0, 0, 0, 0, 0, 0, 0 }
-        last_row_nums[row_idx] = cached
-    end
-    for s = 1, 7 do
-        cached[s] = row_temp_vals[s]
-    end
-
-    local row_str
-    if row_float_buf ~= nil then
-        for s = 0, 6 do
-            row_float_buf[s] = row_temp_vals[s + 1]
-        end
-        row_str = ffi.string(row_float_buf, 28)
-    else
-        row_str = memory.pack("f", row_temp_vals[1])
-               .. memory.pack("f", row_temp_vals[2])
-               .. memory.pack("f", row_temp_vals[3])
-               .. memory.pack("f", row_temp_vals[4])
-               .. memory.pack("f", row_temp_vals[5])
-               .. memory.pack("f", row_temp_vals[6])
-               .. memory.pack("f", row_temp_vals[7])
-    end
-    if last_row_bytes[row_idx] == row_str then
-        return
-    end
-    memory.write(table_base + (row_idx * 32) + 4, row_str)
-    last_row_bytes[row_idx] = row_str
-end
-
--- Adds a signed delta to each slot's vanilla baseline while never overwriting Slot 0.
--- If apply_on_zero is false, slots whose vanilla value is 0.0 remain 0.0.
-local function write_row_offset(row_idx, delta, min_v, max_v, apply_on_zero)
-    local orig_row = original_table[row_idx]
-    if not table_base or not orig_row then return end
-    for slot = 1, 7 do
-        local orig = orig_row[slot] or 0.0
-        if orig == 0.0 and not apply_on_zero then
-            row_temp_vals[slot] = 0.0
-        else
-            row_temp_vals[slot] = clamp(orig + delta, min_v, max_v)
+            CPU.written[r]=nil
         end
     end
-    write_cached_row(row_idx)
+    CPU.key=nil
+    CPU.status=CPU.fault and "conflict" or "native"
 end
 
--- Scales active (> 0) vanilla slots proportionally while preserving 0.0 difficulty gates.
-local function write_row_scale(row_idx, factor, min_v, max_v)
-    local orig_row = original_table[row_idx]
-    if not table_base or not orig_row then return end
-    for slot = 1, 7 do
-        local orig = orig_row[slot] or 0.0
-        row_temp_vals[slot] = (orig <= 0.0) and 0.0 or clamp(orig * factor, min_v, max_v)
-    end
-    write_cached_row(row_idx)
-end
-
--- Scales Row 13 Effectiveness (%) smoothly across tiers while capping robotic 100% scripting.
-local function write_row_effectiveness(eff_factor, min_pct, max_pct)
-    local row_idx = ROW_MAP.DefMarkCap
-    local orig_row = original_table[row_idx]
-    if not table_base or not orig_row then return end
-    for slot = 1, 7 do
-        local orig = orig_row[slot] or 85.0
-        row_temp_vals[slot] = clamp(orig * eff_factor, min_pct, max_pct)
-    end
-    write_cached_row(row_idx)
-end
-
--- Locks playing slots (1..7) to a safety invariant (used strictly for Row 3 GK & Row 6 TrapDecision).
-local function write_row_lock(row_idx, val, active_only)
-    local orig_row = original_table[row_idx]
-    if not table_base or not orig_row then return end
-    for slot = 1, 7 do
-        local orig = orig_row[slot] or 0.0
-        if not active_only or orig > 0.0 then
-            row_temp_vals[slot] = val
-        else
-            row_temp_vals[slot] = orig
+function CPU.apply(attack,defence,box)
+    for _,r in ipairs(CPU.numeric) do
+        local native=CPU.original[r]:sub(17)
+        local parts={}
+        for i=1,4 do
+            local raw=native:sub(i*4-3,i*4)
+            local v=CPU.value(r,i+3,memory.unpack("f",raw),attack,defence,box)
+            parts[i]=memory.pack("f",v)
+        end
+        local bytes=table.concat(parts)
+        local addr=table_base+r*32+16
+        local expected=CPU.written[r] or native
+        if memory.read(addr,16)~=expected then return false,r end
+        if bytes~=expected then
+            memory.write(addr,bytes)
+            if memory.read(addr,16)~=bytes then return false,r end
+            CPU.written[r]=bytes~=native and bytes or nil
         end
     end
-    write_cached_row(row_idx)
-end
-
-local function restore_table_row_vanilla(row_idx, restore_slot0)
-    local orig_row = original_table[row_idx]
-    if not table_base or not orig_row then return end
-    if restore_slot0 ~= false and original_slot0_bytes[row_idx] then
-        memory.write(table_base + (row_idx * 32), original_slot0_bytes[row_idx])
-    end
-    for slot = 1, 7 do
-        row_temp_vals[slot] = orig_row[slot] or 1.0
-    end
-    write_cached_row(row_idx)
-end
-
-local function restore_touched_rows()
-    if not table_base or not has_vanilla_backup then return end
-    reset_write_caches()
-    for _, r in ipairs({0,2,3,6,11,12,13,32}) do
-        restore_table_row_vanilla(r, false)
-    end
-    logf("Restored FHE-touched rows (0,2,3,6,11,12,13,32).")
-end
-
-local function restore_all_vanilla()
-    if not table_base or not has_vanilla_backup then return end
-    reset_write_caches()
-    for r = 0, 33 do
-        restore_table_row_vanilla(r, true)
-    end
-    logf("Restored all 34 rows (including Slot 0 flags) to pristine vanilla state.")
-end
-
-local function read_current_slot_value(row_idx, diff_slot)
-    if not table_base then return 0.0 end
-    local slot = diff_slot or 5
-    if slot < 1 then slot = 1 end
-    if slot > 7 then slot = 7 end
-    local raw = memory.read(table_base + (row_idx * 32) + (slot * 4), 4)
-    return (raw and memory.unpack("f", raw)) or 0.0
+    return true
 end
 
 -- ==============================================================================
@@ -1026,7 +976,7 @@ function H.load(ctx)
         end
         f:close()
     end
-    logf("FHE 3.5 | %d paired EDIT profiles | mode=%s",count,tostring(H.edit_mode))
+    logf("FHE 3.7.1 | %d paired EDIT profiles | mode=%s",count,tostring(H.edit_mode))
     return H.edit_mode=="universal" or count==743
 end
 local function h_search(sig, lo, hi)
@@ -1339,12 +1289,17 @@ function H.snapshot()
     if own==nil then return end
     local h,a=H.slot(m,0),H.slot(m,1)
     if not h or not a or math.abs(h.r-a.r)<0x18280 then return end
-    h.human=own%2==1
-    a.human=own>=2
-    return {m=m,game=state,own=own,h=h,a=a}
+    local c=H.coach
+    if c and (c.game~=state or c.m~=m or c.own~=own or c.hr~=h.r or c.ar~=a.r) then
+        H.clearCoach()
+        c=nil
+    end
+    h.human=not c and own%2==1
+    a.human=not c and own>=2
+    return {m=m,game=state,own=own,h=h,a=a,coach=c~=nil}
 end
 function H.same(x,y)
-    return x and y and x.m==y.m and x.game==y.game and x.own==y.own and x.h.r==y.h.r and x.a.r==y.a.r
+    return x and y and x.m==y.m and x.game==y.game and x.own==y.own and x.coach==y.coach and x.h.r==y.h.r and x.a.r==y.a.r
 end
 function H.roles(p)
     -- Native role table indexed by preset, player and phase. Compare multisets to allow lineup reordering.
@@ -1404,6 +1359,7 @@ function H.put(s,key,off,v)
     if off==0x8E08 then
         if v~=0 and v~=2 then return false end
     elseif off~=0xA270 or v~=1 then return false end
+    if H.int(now.game+0x116C,4)~=1 or not H.mapped(x,H.plans[key=="h" and home_id or away_id]) then return false end
     local old=H.int(x.r+off,n)
     if old==nil or old~=H.int(x.w+off,n) or (n==1 and old>1) then return false end
     if old==v then return true end
@@ -1446,6 +1402,9 @@ function H.install35()
     return true
 end
 function H.release35()
+    H.setShotProfile("native")
+    if H.flow then H.flow.checkShots=false end
+    if H.sides.h and H.sides.a then H.sides.h.level=nil H.sides.a.level=nil end
     if H.slots then
         for i=0,1 do memory.write(H.slots+i*24+20,memory.pack("i32",255)) end
     end
@@ -1472,15 +1431,198 @@ function H.publish35(s,key,id,v)
     memory.write(ptr+16,memory.pack("i32",tick))
     memory.write(ptr+20,memory.pack("i32",v))
     local q=z.level
-    if x.level~=v then return tick-q.start>36 and "drift" or "sync" end
+    if x.level~=v then
+        q.miss=q.miss or tick
+        q.ok=false
+        return tick-q.miss>36 and "drift" or "sync"
+    end
+    q.miss=nil
     if tick<=q.start then return "checking" end
     if not q.ok then logf("Team %d live M%d at %d",id,v,tick) q.ok=true end
     return "OK"
 end
 
+-- One CPU side supplies its own attacking and defending tendencies. In
+-- CPU v CPU use the established possession side and its opponent. Keep
+-- the same pairing during short loose balls, neutral blend before control.
+function H.applyPlayRows(flow)
+    local s=H.live
+    if not has_vanilla_backup or not CPU.enabled or CPU.fault or not s
+       or (DIFFICULTY_NAMES[current_difficulty] and current_difficulty<3)
+       or not flow or not flow.frame or flow.frame-flow.started<60
+       or (s.h.human and s.a.human) then
+        if CPU.key then CPU.restore() end
+        return
+    end
+    local function sideKey(x,id)
+        if x.human then return "-" end
+        return string.format("%d/M%d/P%d/%s",id,x.level,x.plan+1,x.roles or "-")
+    end
+    local both=not s.h.human and not s.a.human
+    local owner=both and flow.owner or nil
+    local key=sideKey(s.h,home_id).." "..sideKey(s.a,away_id).." "..(owner or 0)..(flow.nearBox and "B" or "")
+    if CPU.key==key then return end
+
+    local home=not s.h.human and CPU.identity(home_info,s.h)
+    local away=not s.a.human and CPU.identity(away_info,s.a)
+    local attack,defence=home or away,home or away
+    local label=s.h.human and ("Away "..away_style_name) or ("Home "..home_style_name)
+    if both then
+        if owner==1 then attack,defence,label=home,away,"Home v Away"
+        elseif owner==2 then attack,defence,label=away,home,"Away v Home"
+        else
+            attack={direct=(home.direct+away.direct)/2}
+            defence={press=(home.press+away.press)/2,cover=(home.cover+away.cover)/2}
+            label="Both"
+        end
+    end
+    local ok,r=CPU.apply(attack,defence,flow.nearBox)
+    if not ok then
+        logf("CpuLevel: row %d conflict or failed write, disabling tuning",r)
+        CPU.fault=true
+        CPU.restore()
+        return
+    end
+    CPU.key=key
+    CPU.status=string.format("%s | direct %.0f  press %.0f  cover %.0f",label,
+        attack.direct*100,defence.press*100,defence.cover*100)
+end
+
+-- Optional FL27 coach-mode recorder. The installer places a marker in
+-- modules/FreeHeartEngine. No match memory writes occur in this recorder.
+local Coach={}
+
+function Coach.arm(ctx)
+    if detected_env~="fl27" or not io or not io.open then return end
+    local dir=(ctx.sider_dir or ""):gsub("[\\/]+$","")
+    if dir~="" then dir=dir.."\\" end
+    local marker=io.open(dir.."modules\\FreeHeartEngine\\coach10.txt","r")
+    if not marker then return end
+    marker:close()
+    Coach.dir=dir
+    Coach.status="Coach10 armed | PSG v Arsenal"
+    logf("%s",Coach.status)
+end
+
+function Coach.finish(reason)
+    if not Coach.file then return end
+    local file=Coach.file
+    Coach.file=nil
+    Coach.done=true
+    file:write(string.format("#%s,%d,%d\n",reason,Coach.n,Coach.missed))
+    file:close()
+    Coach.status=string.format("Coach10 %s | %d samples | %s",reason,Coach.n,Coach.name)
+    logf("%s",Coach.status)
+end
+
+function Coach.start()
+    -- Retain previous matches, including partial recordings.
+    for i=1,999 do
+        local name=string.format("FHE-coach10-%03d.csv",i)
+        local path=Coach.dir..name
+        local old=io.open(path,"rb")
+        if old then old:close()
+        else
+            local f=io.open(path,"wb")
+            if not f then break end
+            Coach.file,Coach.name,Coach.n,Coach.missed=f,name,0,0
+            local cols={"minute","second","tick","home","away","home_goals","away_goals","controllers",
+                "home_dir","owner","ball_x","ball_z","home_M","away_M","home_P","away_P","cpu_tuned","shot"}
+            for i=0,21 do
+                for _,key in ipairs({"role","x","z"}) do cols[#cols+1]="p"..i.."_"..key end
+            end
+            f:write(table.concat(cols,",").."\n")
+            f:flush()
+            logf("Coach10 recording %s",path)
+            return true
+        end
+    end
+    Coach.status="Coach10 cannot create CSV in Sider folder"
+    Coach.done=true
+    logf("%s",Coach.status)
+end
+
+function Coach.roles(team)
+    -- Preserve per-slot order. A sorted formation key loses player identity.
+    for _,rel in ipairs({0x8C8,0x28}) do
+        local off=0x8E08+rel+team.plan*132
+        local raw=memory.read(team.r+off,132)
+        if raw and #raw==132 and raw==memory.read(team.w+off,132) then
+            local roles,gk={},0
+            for i=0,10 do
+                local at=i*12+1
+                local v=raw:byte(at)
+                if v>12 or raw:sub(at+1,at+3)~="\0\0\0" then break end
+                if v==0 then gk=gk+1 end
+                roles[i]=v
+            end
+            if gk==1 and roles[10] then return roles end
+        end
+    end
+    return {}
+end
+
+function Coach.sample(st,s)
+    if not Coach.dir or Coach.done or not st or not st.period or not st.clock_minutes then return end
+    if not ((home_id==114 and away_id==101) or (home_id==101 and away_id==114)) then return end
+    local minute=st.clock_minutes
+    if st.period==1 and minute>=10 then Coach.finish("complete") return end
+    if st.period~=1 or minute<0 or not s then return end
+    local tick=H.int(s.game+0x1198,4)
+    if not tick or tick<0 or tick==Coach.tick or H.int(s.game+0x116C,4)~=1 then return end
+    if Coach.minute and minute<Coach.minute then Coach.finish("interrupted") return end
+    local bx,_,bz,owner,sign=H.readBall(s,tick)
+    if not bx then return end
+    if not Coach.file and not Coach.start() then return end
+    local function metres(v) return (string.format("%.2f",v):gsub(",",".")) end
+    local data={minute,st.clock_seconds or -1,tick,home_id,away_id,st.home_score or -1,
+        st.away_score or -1,s.own,sign==1 and 1 or -1,owner,metres(bx),metres(bz),
+        s.h.level,s.a.level,s.h.plan+1,s.a.plan+1,CPU.key and 1 or 0,
+        H.shots and H.shots.current or "inactive"}
+    local count=0
+    for side=0,1 do
+        local roles=Coach.roles(side==0 and s.h or s.a)
+        for slot=0,10 do
+            local pm=H.ref(s.m,0x1DC0+(side*11+slot)*40,active_cfg.pm_vt,4,0x568)
+            local raw=pm and memory.read(pm+0x55C,12)
+            local x,z="",""
+            if raw and #raw==12 then
+                local px=memory.unpack("f",raw:sub(1,4))
+                local pz=memory.unpack("f",raw:sub(9,12))
+                if math.abs(px)<60 and math.abs(pz)<42 then
+                    x,z=metres(px),metres(pz)
+                    count=count+1
+                end
+            end
+            data[#data+1]=roles[slot] or -1
+            data[#data+1]=x
+            data[#data+1]=z
+        end
+    end
+    if tick~=H.int(s.game+0x1198,4) or H.int(s.game+0x116C,4)~=1 or count==0 then
+        Coach.missed=Coach.missed+1
+        return
+    end
+    if not Coach.file:write(table.concat(data,",").."\n") or not Coach.file:flush() then
+        Coach.finish("write_error")
+        return
+    end
+    Coach.n,Coach.tick,Coach.minute=Coach.n+1,tick,minute
+    Coach.status=string.format("Coach10 REC | %d min | %d samples | %d/22 tracked",minute,Coach.n,count)
+end
+
+function H.clearCoach()
+    if H.coach then
+        H.coach.ctx.fhe_coach37=nil
+        H.coach=nil
+        H.release35()
+        logf("Coach both OFF")
+    end
+end
 function H.reset()
+    H.clearCoach()
     H.release35()
-    H.flow=nil H.gap=0 H.identity=nil H.radar=nil
+    H.flow=nil H.identity=nil H.radar=nil
     H.last=nil H.sides={h={},a={}} H.preview=false H.live=nil H.note="Waiting for match clock"
     home_opp_red_since,home_opp_blue_since,away_opp_red_since,away_opp_blue_since=-1,-1,-1,-1
     home_quick_preset,away_quick_preset=0,0
@@ -1502,6 +1644,7 @@ function H.drive(s,key,id,level,choice)
             end
             if actual==val then
                 q.seen=q.seen+1
+                if q.seen>=3 then q.n=0 q.wait=nil end
                 if q.seen==2 and q.n>0 then logf("Team %d %s confirmed %d",id,field,val) end
                 return q.seen>=2 and "OK" or "checking"
             end
@@ -1517,8 +1660,9 @@ function H.drive(s,key,id,level,choice)
         end
         local lv=H.levels and H.publish35(s,key,id,level) or "off"
         local qp="off"
+        local ok_map,map_info=H.mapped(x,p)
+        if ok_map and map_info=="paired" then matched_kind="paired" end
         if H.quick then
-            local ok_map,map_info=H.mapped(x,p)
             if not ok_map then qp=map_info or "EDIT mismatch"
             elseif H.int(x.r+0xA26D,1)~=0 then qp="auto tactics active"
             elseif H.int(x.r+0xA270,1)~=1 and not H.put(s,key,0xA270,1) then qp="switch locked"
@@ -1529,6 +1673,10 @@ function H.drive(s,key,id,level,choice)
         local ok_map,map_info=H.mapped(x,p)
         if ok_map and map_info=="paired" then matched_kind="paired" end
     end
+    x.roles=nil
+    if not x.human and matched_kind=="paired" and p then
+        x.roles=x.plan==0 and p[3] or x.plan==2 and p[4] or nil
+    end
     local shape=(matched_kind=="paired" and p) and (x.plan==0 and p[1] or x.plan==2 and p[2] or "native") or (x.plan==1 and "native" or "live")
     local txt=string.format("%s %d | live M%d P%d %s",label,id,x.level,x.plan+1,shape)..reason
     if z.text~=txt then z.text=txt logf("%s",txt) end
@@ -1537,6 +1685,8 @@ end
 
 
 local function clear_match_session_state()
+    Coach.finish("interrupted")
+    if in_active_match then H.applyPlayRows(nil) end
     H.reset()
     in_active_match = false
     mgr_seen_live_in_match = false
@@ -1544,6 +1694,7 @@ local function clear_match_session_state()
     away_ctx_cached = nil
     home_id = nil
     away_id = nil
+    current_difficulty = nil
     live_ovr_resolved = false
     home_quick_preset = 0
     away_quick_preset = 0
@@ -1557,43 +1708,12 @@ local function clear_match_session_state()
     match_period = 1
     home_score = 0
     away_score = 0
-    prev_home_score = 0
-    prev_away_score = 0
-    last_goal_minute = -99
-    last_goal_side = 0
     last_update_min = -1
     last_update_period = -1
     last_update_diff = -1
     match_state_dirty = true
-    reset_write_caches()
 end
 
-
-local function compute_team_drivers(info)
-    local t = info or DEFAULT_TEAM_INFO
-    local pid = t.profile or 4
-    local s_range = clamp((t.support_range or 5) / 10.0, 0.1, 1.0)
-    local comp    = clamp((t.compactness or 5) / 10.0, 0.1, 1.0)
-    local d_line  = clamp((t.def_line or 5) / 10.0, 0.1, 1.0)
-    -- EDIT polarities: pressing 0=Aggressive/1=Conservative, atk_style 0=Counter/1=Possession,
-    -- def_style 0=Frontline Pressure/1=All-Out Defence, atk_area 0=Wide/1=Center
-    local press_b = (t.pressing == 0) and 0.22 or 0.0
-    local ctr_b   = (t.atk_style == 0) and 0.22 or 0.0
-    local aod_b   = (t.def_style == 1) and 0.20 or 0.0
-    local wide_b  = (t.atk_area == 0) and 0.15 or 0.0
-
-    -- Baseline profile bias merged cleanly with teams.txt sliders (kept below 1.00 cap for separation)
-    local p_press   = (pid == 2 and 0.24 or (pid == 1 and 0.15 or (pid == 6 and -0.22 or 0.0)))
-    local p_compact = (pid == 6 and 0.30 or (pid == 3 and 0.18 or (pid == 2 and -0.10 or 0.0)))
-    local p_buildup = (pid == 1 and 0.35 or (pid == 4 and 0.15 or (pid == 5 and -0.25 or 0.0)))
-
-    return
-        clamp(0.25 + d_line * 0.38 + press_b + p_press, 0.05, 1.00),
-        clamp(0.28 + comp * 0.42 + aod_b + p_compact, 0.05, 1.00),
-        clamp(0.55 - s_range * 0.35 + p_buildup, 0.05, 1.00),
-        clamp(0.30 + s_range * 0.35 + ctr_b + wide_b, 0.05, 1.00),
-        clamp(((t.ovr or 75) - 65) / 25.0, 0.0, 1.0)
-end
 
 local function is_team_agg_press(t)
     local pid = t.profile or 4
@@ -1744,42 +1864,20 @@ local function calculate_quick_preset(home,gap,minute,period,level,own,opp,cur,s
     return 2
 end
 
-local function format_team_posture(goal_diff, mentality, minute, period, pulse, info)
-    local is_late = (period >= 2 and minute >= 72)
-    if is_late and goal_diff <= -2 then return "Desperation Blitz (All-Out)" end
-    if is_late and goal_diff == -1 then return "Late Comeback Siege" end
-    if is_late and goal_diff >= 2 then return "Lockdown Management" end
-    if is_late and goal_diff == 1 then return "Compact Hold & Break" end
-
-    if mentality >= 3 then return "High-Tempo Front Foot" end
-    if mentality <= 1 then return "Disciplined Low/Mid Block" end
-    if (pulse or 0) > 0.45 then return "Intensity Surge Wave" end
-    if (pulse or 0) < -0.45 then return "Controlled Tempo Breath" end
-    if (info and info.profile == 1) then return "Positional Circulation" end
-    if (info and info.profile == 3) then return "Coiled Counter Spring" end
-    return "Tactical Equilibrium"
-end
-
 -- ==============================================================================
 -- 9. ORGANIC ENGINE TICK & MEMORY UPDATE
 -- ==============================================================================
 local function update_organic_engine()
-    if not engine_enabled or not table_base or not has_vanilla_backup then return end
+    if not engine_enabled then return end
     if not in_active_match or not home_id or not away_id then return end
 
     if not H.live then return end
-    -- 2. Compute Organic 5-Minute Pulse Waves & Post-Goal Shockwave
+    -- Keep the existing mentality pulse separate from CpuLevel.
     local seed = (((home_id or 17) * 31) + ((away_id or 23) * 17)) % 100
     local wave_phase = (match_time / 5.0) * math.pi + (seed * 0.0628)
     local pulse = clamp(math.sin(wave_phase) * 0.65 + math.sin(wave_phase * 0.5 + 1.1) * 0.35, -1.0, 1.0)
 
-    local shockwave = 0.0
-    local goal_age = match_time - last_goal_minute
-    if last_goal_side ~= 0 and goal_age >= 0 and goal_age <= 7 then
-        shockwave = (1.0 - (goal_age / 7.0)) * 0.30 * (-last_goal_side) -- Conceding side sparks reaction
-    end
-
-    -- 3. Calculate Live Mentality (with ATI opponent-mentality response), P1/P3
+    -- Calculate Live Mentality (with ATI opponent-mentality response), P1/P3
     local home_diff = home_score - away_score
     local away_diff = away_score - home_score
     local ovr_gap = (home_ovr or 75) - (away_ovr or 75)
@@ -1828,130 +1926,6 @@ local function update_organic_engine()
         away_quick_preset = new_a_qp
         away_preset_last_min = match_time
     end
-
-
-    -- 4. Blend Dual-Team Tactical Profiles (zero table allocations)
-
-    local h_press, h_comp, h_build, h_vert, h_ovr = compute_team_drivers(home_info)
-
-    local a_press, a_comp, a_build, a_vert, a_ovr = compute_team_drivers(away_info)
-
-
-
-    local avg_press   = (h_press + a_press) * 0.5
-
-    local avg_compact = (h_comp  + a_comp)  * 0.5
-
-    local avg_buildup = (h_build + a_build) * 0.5
-
-    local avg_vert    = (h_vert  + a_vert)  * 0.5
-
-    local avg_ovr     = clamp((((home_ovr or 75) + (away_ovr or 75)) * 0.5 - 65.0) / 25.0, 0.0, 1.0)
-
-
-
-    local is_late = (match_period >= 2 and match_time >= 70)
-
-    local late_ramp = is_late and clamp((match_time - 70) / 20.0, 0.0, 1.0) or 0.0
-
-    local abs_diff = math.abs(home_diff)
-
-    local urgency = clamp(
-
-        (late_ramp * 0.35)
-
-        + ((abs_diff == 1 and is_late) and 0.25 or ((abs_diff >= 2 and is_late) and 0.15 or 0.0))
-
-        + (math.abs(shockwave) * 0.45),
-
-        0.0, 0.70
-
-    )
-
-
-
-    -- Fatigue gently reduces robotic snapping late while keeping urgency intense
-
-    local fatigue_factor = clamp((match_time - 55) / 35.0, 0.0, 1.0) * 0.04
-
-    local match_tempo = clamp(0.88 + avg_press * 0.18 + (pulse * 0.08) + urgency * 0.22, 0.75, 1.25)
-
-
-
-    -- 5. Tune the 6 EXE-Verified Numeric CpuLevel Rows + Lock Switch Invariants (3, 6)
-
-    -- All 20 switch rows (A604D0) test fabs(val) > 2^-23 -> left at vanilla 0/1 flags.
-
-    write_row_lock(ROW_MAP.MarkCoverSwitch, GK_VIGILANCE_LOCK, false)
-
-    write_row_lock(ROW_MAP.PressDelaySwitch, TRAP_DECISION_LOCK, false)
-
-
-
-    -- Row 0 (GkWaitMult): player/gk wait multiplier (Legend 0.50 -> 0.64..1.00)
-
-    local react_delta = clamp(0.28 - (pulse * 0.08) - (urgency * 0.08) + (fatigue_factor * 2.0), 0.14, 0.50)
-
-    write_row_offset(ROW_MAP.GkWaitMult, react_delta, 0.40, 4.80, false)
-
-
-
-    -- Row 2 (DefPosInterval): Defensive position refresh interval in ticks (Legend 0 -> 1..6 ticks for coordinated gap-cover)
-
-    local tick_delta = clamp(4.0 - (avg_vert * 1.5) - (urgency * 2.0) + (fatigue_factor * 12.0), 1.0, 6.0)
-
-    write_row_offset(ROW_MAP.DefPosInterval, tick_delta, 0.00, 65.0, true)
-
-
-
-    -- Row 11 (DefMarkDistBias): team/defenceMark target distance adjustment (Legend 0.00 -> 0.12..0.60)
-
-    local bias_delta = clamp(0.35 - (avg_vert * 0.12) - (urgency * 0.18) + (pulse * 0.06) + (fatigue_factor * 2.0), 0.12, 0.60)
-
-    write_row_offset(ROW_MAP.DefMarkDistBias, bias_delta, 0.00, 4.50, true)
-
-
-
-    -- Row 12 (ActionDelayAdd): ActionDelay adjustment (Legend 0.00 -> +0.18..+0.44)
-
-    local timing_delta = clamp(0.22 + (avg_buildup * 0.11) + (avg_vert * 0.07) + (math.max(0, pulse) * 0.06) + fatigue_factor, 0.18, 0.44)
-
-    write_row_offset(ROW_MAP.ActionDelayAdd, timing_delta, 0.00, 2.25, true)
-
-
-
-    -- Row 13 (DefMarkCap): team/defenceMark calculation ceiling (Legend 100 -> 76..90)
-
-    local eff_factor = clamp(0.80 + (avg_ovr * 0.05) + (avg_vert * 0.02) + (pulse * 0.025) + (urgency * 0.025) - fatigue_factor, 0.76, 0.90)
-
-    write_row_effectiveness(eff_factor, 25.0, 90.0)
-
-
-
-    -- Row 32 (WaitTimeAdd): (rate/48)*row wait-time addition (Legend 0.00 -> +0.50..+2.40)
-
-    local duel_grace = clamp(1.60 - (avg_press * 0.45) - (urgency * 0.55) + (pulse * 0.25) + (fatigue_factor * 6.0), 0.50, 2.40)
-
-    write_row_offset(ROW_MAP.WaitTimeAdd, duel_grace, 0.00, 12.00, true)
-
-
-
-    -- 6. Update Telemetry Snapshot & Posture Strings (skip formatting when overlay is hidden)
-    if overlay_mode ~= "off" then
-        home_state_str = format_team_posture(home_diff, home_mentality, match_time, match_period, pulse, home_info)
-        away_state_str = format_team_posture(away_diff, away_mentality, match_time, match_period, -pulse, away_info)
-        live_telem.pulse_label = (pulse > 0.35 and "High-Tempo Surge") or ((pulse < -0.35) and "Tactical Breather") or "Balanced Flow"
-    end
-    live_telem.pulse = pulse
-    live_telem.momentum = clamp((ovr_gap * 0.025) + 0.10 + shockwave + (pulse * 0.25), -1.0, 1.0)
-    live_telem.tempo = match_tempo
-    live_telem.eff_scale = eff_factor
-    live_telem.legend_eff = clamp(100.0 * eff_factor, 25.0, 90.0)
-    live_telem.react_delta = react_delta
-    live_telem.tick_delta = tick_delta
-    live_telem.bias_delta = bias_delta
-    live_telem.timing_delta = timing_delta
-    live_telem.duel_grace = duel_grace
 end
 
 -- ==============================================================================
@@ -2169,21 +2143,31 @@ local function apply_div_zero_guard()
     end
 end
 
-local shot_angles_patched = 0
-local function apply_shot_angle_freedom_patch()
-    if not memory or not memory.read or not memory.write or not memory.pack or not memory.unpack then
-        logf("ShotAngleFreedom: memory API unavailable.")
-        return 0
-    end
-    local exe_base = base_addr or 0x140000000
+-- FL27 only. "native" leaves the executable untouched. "wide" opts back
+-- into the old ShotAngleFreedom settings on either supported game.
+H.shotMode = "selective"
 
-    -- 6 ThinkUnitShoot gates in FL_2027.exe / PES2021.exe (135-deg total cone = +/-67.5 deg):
-    -- 1. Gate1_dot064:  0.64 (50.2 deg) -> 0.30 (72.5 deg) body facing dot-product
-    -- 2. Gate2a_dot081: 0.81 (35.9 deg) -> 0.3827 (67.5 deg = 135-deg cone) prime shooting cone
-    -- 3. Gate2b_dot081: 0.81 (35.9 deg) -> 0.3827 (67.5 deg = 135-deg cone) prime shooting cone
-    -- 4. Gate3_dist16:  16.0m -> 26.0m box-edge distance cutoff
-    -- 5. Gate4_ang40:   40.0 deg -> 67.5 deg (135-deg cone) high-priority shooting angle
-    -- 6. Gate5_ang70:   70.0 deg -> 82.0 deg outer-box angle cutoff
+-- Only the private float table changes during play. No live instruction edits.
+function H.setShotProfile(name)
+    local t=H.shots
+    if not t or t.current==name then return end
+    local bytes=t[name]
+    memory.write(t.addr,bytes)
+    if memory.read(t.addr,#bytes)~=bytes then
+        memory.write(t.addr,t.native)
+        H.shots=nil
+        logf("ThinkUnitShoot: profile write failed, restart the game")
+        return
+    end
+    t.current=name
+end
+
+function H.installShots()
+    local selective=H.shotMode=="selective" and detected_env=="fl27"
+    if not selective and H.shotMode~="wide" then return end
+    if not memory or not memory.read or not memory.write or not memory.pack or not memory.unpack then return end
+    local exe_base = base_addr or 0x140000000
+    -- Two checks use the same prime facing threshold.
     local gates = {
         {
             name = "Gate1_dot064",
@@ -2257,7 +2241,7 @@ local function apply_shot_angle_freedom_patch()
                 hit = cand
             end
         end
-        if not hit and search_fn then
+        if not hit and not selective and search_fn then
             local function scan_range(lo, hi)
                 local pos = lo
                 while pos < hi do
@@ -2282,58 +2266,72 @@ local function apply_shot_angle_freedom_patch()
         end
     end
 
-    if #matched == 0 then
-        logf("ShotAngleFreedom: No ThinkUnitShoot gates matched.")
-        return 0
+    -- Exact native FL27 floats, including squared facing thresholds.
+    local stock=detected_env=="fl27" and {
+        Gate1_dot064="\x0b\xd7\x23\x3f",Gate2a_dot081="\x28\x5c\x4f\x3f",Gate2b_dot081="\x28\x5c\x4f\x3f"
+    } or {}
+    local native={}
+    -- Validate every original operand before redirecting any of them.
+    if #matched~=#gates then
+        logf("ThinkUnitShoot: incomplete signatures, skipping shot tuning")
+        return
     end
-
-    local anchor = matched[1].addr
-    local cave_addr = nil
-    if alloc_near then
-        local allocated = alloc_near(anchor, 64, exe_base)
-        if allocated then cave_addr = numeric_address(allocated) end
-    end
-    if not cave_addr and memory.allocate_codecave then
-        local allocated = numeric_address(memory.allocate_codecave(64))
-        if allocated and math.abs(allocated - anchor) < 0x7FFF0000 then
-            cave_addr = allocated
+    for _,m in ipairs(matched) do
+        local g=m.gate
+        m.site=m.addr+g.disp_off
+        m.nextIP=m.addr+g.next_rip_off
+        m.orig=memory.read(m.site,4)
+        if not m.orig or #m.orig~=4 then return end
+        local src=m.nextIP+memory.unpack("i32",m.orig)
+        if src<exe_base or src+4>exe_base+0x4000000 or
+           memory.read(src,4)~=(stock[g.name] or memory.pack("f",g.expected)) then
+            logf("ThinkUnitShoot: unexpected value at %s, skipping shot tuning",g.name)
+            return
         end
-    end
-    if not cave_addr then
-        logf("ShotAngleFreedom: Codecave allocation failed.")
-        return 0
+        native[1+g.cave_off/4]=stock[g.name] or memory.pack("f",g.expected)
     end
 
-    local float_blob = memory.pack("f", 0.30)
-        .. memory.pack("f", 0.3827)
-        .. memory.pack("f", 26.0)
-        .. memory.pack("f", 67.5)
-        .. memory.pack("f", 82.0)
-    memory.write(cave_addr, float_blob)
-
-    local patched = 0
-    for _, m in ipairs(matched) do
-        local g = m.gate
-        local disp_addr = m.addr + g.disp_off
-        local next_rip = m.addr + g.next_rip_off
-        local target_addr = cave_addr + g.cave_off
-        local rel32 = target_addr - next_rip
-        if math.abs(rel32) < 0x7FFF0000 then
-            local cur_disp = memory.unpack("i32", memory.read(disp_addr, 4))
-            local orig_target = next_rip + cur_disp
-            local orig_val = memory.unpack("f", memory.read(orig_target, 4))
-            if math.abs(orig_val - g.expected) < 0.01 then
-                memory.write(disp_addr, memory.pack("i32", rel32))
-                patched = patched + 1
-            else
-                logf("ShotAngleFreedom: %s unexpected float %.4f (expected %.4f)", g.name, orig_val, g.expected)
+    local anchor=matched[1].addr
+    local addr=alloc_near(anchor,64,exe_base)
+    if not addr and memory.allocate_codecave then
+        addr=numeric_address(memory.allocate_codecave(64))
+    end
+    if not addr or addr==0 then
+        logf("ThinkUnitShoot: no private float storage")
+        return
+    end
+    for _,m in ipairs(matched) do
+        local delta=addr+m.gate.cave_off-m.nextIP
+        if math.abs(delta)>=0x7FFF0000 then return end
+        m.new=memory.pack("i32",delta)
+    end
+    -- Body facing dot, prime cone dot, priority distance (m), inner/outer angles (degrees).
+    local function limits(body,prime,dist,inner,outer)
+        local pack=memory.pack
+        return pack("f",body)..pack("f",prime)..pack("f",dist)..pack("f",inner)..pack("f",outer)
+    end
+    local t={
+        addr=addr, current="native",
+        native=table.concat(native),
+        open=limits(0.72,0.87,14,33,62),
+        marked=limits(0.84,0.94,9,23,48),
+    }
+    local initial=selective and t.native or limits(0.30,0.3827,26,67.5,82)
+    memory.write(addr,initial)
+    if memory.read(addr,#initial)~=initial then return end
+    for i,m in ipairs(matched) do
+        memory.write(m.site,m.new)
+        if memory.read(m.site,4)~=m.new then
+            for j=i,1,-1 do
+                local prev=matched[j]
+                memory.write(prev.site,prev.orig)
             end
+            logf("ThinkUnitShoot: redirect failed, rolled back shot tuning")
+            return
         end
     end
-
-    shot_angles_patched = patched
-    logf("ShotAngleFreedom: Patched %d/6 ThinkUnitShoot gates (Cave %s)", patched, safe_hex(cave_addr))
-    return patched
+    if selective then H.shots=t end
+    logf("ThinkUnitShoot: %s, verified 6/6 gates",H.shotMode)
 end
 
 -- ==============================================================================
@@ -2353,10 +2351,11 @@ function M.init(ctx)
     resolve_table_address()
     if detected_env=="fl27" and table_base~=base_addr+active_cfg.table_rva then H.note="FL27 table mismatch" logf(H.note) return end
     if detected_env=="steam" and (not table_base or table_base==0) then H.note="Steam table not found" logf(H.note) return end
-    backup_vanilla_table()
+    if not CPU.backup() then CPU.fault=true end
     load_teams_db()
     if not H.load(ctx) then H.note="Check paired database" logf(H.note) return end
     H.ready=true
+    Coach.arm(ctx)
     local ok35,on35=pcall(H.install35)
     logf("3.5 mentality arbitration %s",ok35 and on35 and "active" or "unavailable - native")
     H.installPass()
@@ -2364,7 +2363,7 @@ function M.init(ctx)
     apply_legend_ai_fix_1()
     apply_legend_ai_fix_2()
     apply_div_zero_guard()
-    apply_shot_angle_freedom_patch()
+    H.installShots()
 
     if duel_neutralizer_enabled then
         apply_duel_neutralizer(true)
@@ -2377,7 +2376,7 @@ function M.init(ctx)
     ctx.register("set_teams",M.set_teams)
     ctx.register("display_frame",M.display_frame)
     is_initialized=true
-    logf("FHE 3.5 ready | %s | CPU P1/P3 and mentality",detected_env=="fl27" and "FL27" or "Steam PES 2021")
+    logf("FHE 3.7.1-test ready | %s | CPU P1/P3 and mentality",detected_env=="fl27" and "FL27" or "Steam PES 2021")
 end
 
 function M.set_teams(ctx, home, away)
@@ -2407,12 +2406,6 @@ function M.set_teams(ctx, home, away)
 
     home_score = 0
     away_score = 0
-    prev_home_score = 0
-    prev_away_score = 0
-    last_goal_minute = -99
-    last_goal_side = 0
-    kickoff_grace_until_min = 2
-    reset_write_caches()
 
     home_style_name = STYLE_NAMES[home_profile_id] or "Balanced (Pragmatic)"
     away_style_name = STYLE_NAMES[away_profile_id] or "Balanced (Pragmatic)"
@@ -2447,26 +2440,60 @@ local function poll_match_stats(ctx)
         match_state_dirty = true
     end
     if h_new ~= nil and a_new ~= nil then
-        if h_new > prev_home_score then
-            last_goal_minute = match_time
-            last_goal_side = 1
-            kickoff_grace_until_min = match_time + 2
-            match_state_dirty = true
-        elseif a_new > prev_away_score then
-            last_goal_minute = match_time
-            last_goal_side = -1
-            kickoff_grace_until_min = match_time + 2
-            match_state_dirty = true
-        end
         if h_new ~= home_score or a_new ~= away_score then
             home_score = h_new
             away_score = a_new
-            prev_home_score = h_new
-            prev_away_score = a_new
             match_state_dirty = true
         end
     end
     return stats
+end
+
+-- Share the opponent scan with the tactical observer. Extra shot samples
+-- must not contribute to the possession and tactical history.
+function H.pressure(s,owner,x,z,sign,shotOnly)
+    local dir=(sign==1 and 1 or -1)*(owner==1 and 1 or -1)
+    local depth=x*dir
+    -- Use actual possession, not the delayed team/zone estimate. Start
+    -- ahead of the box so a CPU carrying the ball in is already constrained.
+    local goalX,goalZ=(52.5-depth)*dir,-z
+    local goalDist=math.sqrt(goalX*goalX+goalZ*goalZ)
+    local cpuAttack=H.shots and not s[owner==1 and "h" or "a"].human
+        and depth>=29 and math.abs(z)<=24 and goalDist>5.5
+    if shotOnly and not cpuAttack then
+        H.setShotProfile("native")
+        return
+    end
+    local marked=false
+    local nearby,middle,seen=0,0,0
+    for slot=(2-owner)*11,(2-owner)*11+10 do
+        local pm=H.ref(s.m,0x1DC0+slot*40,active_cfg.pm_vt,4,0x568)
+        if pm then
+            local buf=memory.read(pm+0x55C,12)
+            if buf and #buf==12 then
+                local px=memory.unpack("f",buf:sub(1,4))
+                local pz=memory.unpack("f",buf:sub(9,12))
+                if math.abs(px)<60 and math.abs(pz)<42 then
+                    seen=seen+1
+                    local dx,dz=px-x,pz-z
+                    local d2=dx*dx+dz*dz
+                    if d2<=25 then nearby=nearby+1 end
+                    if cpuAttack and not marked then
+                        -- Close marker, or a defender in the first 6 m of the
+                        -- shot lane. Do not count a keeper on the goal line.
+                        local along=(dx*goalX+dz*goalZ)/goalDist
+                        local across=math.abs(dx*goalZ-dz*goalX)/goalDist
+                        marked=d2<=2.5*2.5 or (along>0 and along<math.min(6,goalDist-2) and across<=1)
+                    end
+                    if math.abs(pz)<13 and dx*dir>=0 and dx*dir<=24 then middle=middle+1 end
+                end
+            end
+        end
+    end
+    local profile="native"
+    if cpuAttack and seen>=9 then profile=marked and "marked" or "open" end
+    H.setShotProfile(profile)
+    return depth,nearby,middle,seen
 end
 
 -- Actual control, not a predicted receiver or last touch. Samples at 1/12 display rate.
@@ -2479,28 +2506,11 @@ function H.observe(s,owner,x,z,sign)
         H.radar=r
     end
     if not owner then
+        H.setShotProfile("native")
         if H.flow.loose>5 then r.last=nil end
         return
     end
-    local dir=(sign==1 and 1 or -1)*(owner==1 and 1 or -1)
-    local depth=x*dir
-    local nearby,middle,seen=0,0,0
-    for slot=(2-owner)*11,(2-owner)*11+10 do
-        local pm=H.ref(s.m,0x1DC0+slot*40,active_cfg.pm_vt,4,0x568)
-        if pm then
-            local buf=memory.read(pm+0x55C,12)
-            if buf and #buf==12 then
-                local px=memory.unpack("f",buf:sub(1,4))
-                local pz=memory.unpack("f",buf:sub(9,12))
-                if math.abs(px)<60 and math.abs(pz)<42 then
-                    seen=seen+1
-                    local dx,dz=px-x,pz-z
-                    if dx*dx+dz*dz<=25 then nearby=nearby+1 end
-                    if math.abs(pz)<13 and dx*dir>=0 and dx*dir<=24 then middle=middle+1 end
-                end
-            end
-        end
-    end
+    local depth,nearby,middle,seen=H.pressure(s,owner,x,z,sign,false)
     local loss
     if r.last~=owner then
         if r.last and r.prev< -12 then loss=r.last end
@@ -2563,17 +2573,18 @@ function H.tactic(s,k,base)
         end
         local wanted=reason and reason~="protect depth" and 2 or 0
         if gap>0 and attack then wanted=0 reason="hold lead" end
+        if not reason and not tracked and q.plan==2 then wanted=2 end
         if q.vote~=wanted then q.votes=0 q.vote=wanted end
         q.votes=(q.votes or 0)+1
         q.plan=q.plan or 0
-        local hold=math.max(0,(q.changed or -75)+75-r.t)
+        local hold=math.max(0,(q.changed or -216)+216-r.t)
         if wanted~=q.plan and q.votes>=3 and hold==0 then
             q.plan=wanted q.changed=r.t q.trigger=reason
             logf("Adaptive %d P%d | %s | %s",team,wanted+1,reason or "pressure eased",q.stats)
         end
         if n<40 then q.why="reading play "..n.."/40"
         elseif wanted~=q.plan then q.why=(reason or "pressure eased")..(hold>0 and " | holding shape" or " | assessing")
-        else q.why=reason or "base shape" end
+        else q.why=reason or (q.plan==2 and not tracked and "holding (low tracking)" or "base shape") end
     end
     local choice=base==2 and 2 or q.plan
     local why=base==2 and "chasing score" or q.why
@@ -2595,35 +2606,72 @@ function H.panel(msg)
     return msg
 end
 
-function H.fluid(s,h,a)
-    local stamp=H.int(s.game+0x1198,4)
-    if not stamp or H.int(s.game+0x116C,4)~=1 then
-        H.flow=nil
-        return nil,nil,"Restart / native control"
-    end
-    local f=H.flow
-    if not f or f.period~=match_period or (f.frame and stamp<f.frame) then
-        f={period=match_period,age=0,loose=0} H.flow=f
-    end
-    if f.frame==stamp then return nil,nil,"Clock stopped | "..(f.label or "waiting") end
-    f.frame=stamp
+function H.readBall(s,stamp)
     local b=H.ref(s.m,0x28,active_cfg.ball_vt,4,0x94)
     local ai=H.ref(s.m,0x2950,active_cfg.ai_vt,8,0x26020)
     local sign=H.int(s.h.r+0x254,1)
     local away=H.int(s.a.r+0x254,1)
     if not b or not ai or not ((sign==1 and away==255) or (sign==255 and away==1)) then
-        H.flow=nil H.radar=nil return h,a,"Base tactics | no telemetry"
+        return nil,"missing"
     end
     local xyz=memory.read(b+0x88,12)
     local id=H.int(ai+0x2601C,4)
     if not xyz or #xyz~=12 or not id or (id~=255 and (id<0 or id>21)) or
-        stamp~=H.int(s.game+0x1198,4) then return nil,nil,"Resampling ball" end
+        stamp~=H.int(s.game+0x1198,4) then return nil,"retry" end
     local x=memory.unpack("f",xyz:sub(1,4))
     local y=memory.unpack("f",xyz:sub(5,8))
     local z=memory.unpack("f",xyz:sub(9,12))
     if not (math.abs(x)<=52.6 and y>=0 and y<30 and math.abs(z)<=34.1) then
-        H.flow=nil return nil,nil,"Ball out | native control"
+        return nil,"out"
     end
+    return x,y,z,id,sign
+end
+
+-- Recheck possession every three display frames near goal. Use fresh
+-- verified buffers even when only a few frames have passed.
+function H.pollShot(ctx)
+    if ctx.home_team==home_id and ctx.away_team==away_id then
+        local s=H.snapshot()
+        if H.same(s,H.live) and H.int(s.game+0x116C,4)==1 then
+            local stamp=H.int(s.game+0x1198,4)
+            if stamp and stamp>=H.flow.frame then
+                local x,_,z,id,sign=H.readBall(s,stamp)
+                if x and id~=255 then
+                    H.pressure(s,id<11 and 1 or 2,x,z,sign,true)
+                    return
+                end
+            end
+        end
+    end
+    H.setShotProfile("native")
+end
+
+function H.fluid(s,h,a)
+    local stamp=H.int(s.game+0x1198,4)
+    if not stamp or stamp<0 or H.int(s.game+0x116C,4)~=1 then
+        H.flow=nil
+        return nil,nil,"Restart / native control"
+    end
+    local f=H.flow
+    if not f or f.period~=match_period or (f.frame and stamp<f.frame) then
+        f={period=match_period,started=stamp,age=0,loose=0} H.flow=f
+    end
+    if f.frame==stamp then return nil,nil,"Clock stopped | "..(f.label or "waiting"),true end
+    if f.frame and stamp-f.frame>36 then
+        f={period=match_period,started=stamp,age=0,loose=0} H.flow=f
+    end
+    local x,y,z,id,sign=H.readBall(s,stamp)
+    if not x then
+        if y=="retry" then return nil,nil,"Resampling ball",true end
+        H.flow=nil
+        if y=="out" then return nil,nil,"Ball out | native control" end
+        H.setShotProfile("native")
+        H.radar=nil return h,a,"Base tactics | no telemetry"
+    end
+    f.checkShots=H.shots and math.abs(x)>=25 and not (s.h.human and s.a.human)
+    f.frame=stamp
+    -- 105 x 68 m pitch, penalty area plus a 3 m approach margin.
+    f.nearBox = math.abs(x) >= 33 and math.abs(z) <= 23.16
     local live=id~=255
     local owner=live and (id<11 and 1 or 2) or nil
     if live then
@@ -2658,7 +2706,7 @@ function H.fluid(s,h,a)
             if profile and profile.atk_style==0 and f.zone<0 then target=2 end
         elseif f.zone==1 then target=1
         elseif f.zone==0 then target=2
-        elseif profile and is_team_agg_press(profile) then target=3
+        elseif profile and is_team_agg_press(profile) and gap<=0 then target=3
         else target=2 end
         if late and gap<0 then target=math.max(target,base) end
         if late and gap>0 then target=math.min(target,base) end
@@ -2667,13 +2715,34 @@ function H.fluid(s,h,a)
     f.label=string.format("XYZ %.1f %.1f %.1f | %s | %s",x,y,z,
         live and ((owner==1 and "H" or "A")..id) or "loose",
         f.owner and ((f.owner==1 and "Home " or "Away ")..({"build","middle","final"})[f.zone+2]) or "transition")
-    return adapt(1,h,teams_db[home_id]),adapt(2,a,teams_db[away_id]),f.label
+    local hl,al=adapt(1,h,teams_db[home_id]),adapt(2,a,teams_db[away_id])
+    -- Keep control unknown on a loose ball. Hold the last level, never the owner.
+    if live then f.lastControl=stamp end
+    if not live then f.waiting=true end
+    if live and f.age>=2 then f.waiting=false end
+    if f.waiting and f.lastControl and stamp-f.lastControl<90 and f.lastH
+       and f.baseH==h and f.baseA==a and f.hs==home_score and f.as==away_score then
+        if (f.lastH==2 and hl==3) or (f.lastH==3 and hl==2) then hl=f.lastH end
+        if (f.lastA==2 and al==3) or (f.lastA==3 and al==2) then al=f.lastA end
+    end
+    local can_dwell=f.baseH==h and f.baseA==a and f.hs==home_score and f.as==away_score
+    if can_dwell and f.lastH and f.changeH and stamp-f.changeH<108 and math.abs(hl-f.lastH)==1 then hl=f.lastH end
+    if can_dwell and f.lastA and f.changeA and stamp-f.changeA<108 and math.abs(al-f.lastA)==1 then al=f.lastA end
+    if hl~=f.lastH then f.changeH=stamp end
+    if al~=f.lastA then f.changeA=stamp end
+    f.lastH,f.lastA,f.baseH,f.baseA,f.hs,f.as=hl,al,h,a,home_score,away_score
+    return hl,al,f.label
 end
 
 function M.display_frame(ctx)
     if not engine_enabled or not H.ready then return end
     frame_counter=(frame_counter+1)%12
-    if frame_counter~=0 then return end
+    if frame_counter~=0 then
+        if frame_counter%3==0 and H.flow and H.flow.checkShots and H.live then
+            H.pollShot(ctx)
+        end
+        return
+    end
     if not ctx.home_team or not ctx.away_team then
         H.release35() if in_active_match then clear_match_session_state() end
         return
@@ -2681,23 +2750,32 @@ function M.display_frame(ctx)
     if not in_active_match or ctx.home_team~=home_id or ctx.away_team~=away_id then
         M.set_teams(ctx,ctx.home_team,ctx.away_team)
     end
-    if not H.plans[home_id] or not H.plans[away_id] then H.release35() H.note="Unmapped teams" return end
+    if not H.plans[home_id] or not H.plans[away_id] then H.applyPlayRows(nil) H.release35() H.note="Unmapped teams" return end
     local st=poll_match_stats(ctx)
+    local s=st and st.period==1 and st.clock_minutes and st.clock_minutes<10 and Coach.dir and not Coach.done and H.snapshot()
+    if Coach.dir and not Coach.done then
+        local ok=pcall(Coach.sample,st,s)
+        if not ok then
+            Coach.done=true
+            Coach.status="Coach10 recorder error"
+            logf("%s",Coach.status)
+        end
+    end
     if not st or not st.period or st.period<1 or st.period>4 or not st.clock_minutes
         or st.home_score==nil or st.away_score==nil or (st.clock_minutes<=0 and (st.clock_seconds or 0)<=0) then
+        H.applyPlayRows(nil)
         H.release35() H.live=nil H.last=nil H.flow=nil H.note="Waiting for match clock"
         if st and st.period==5 then H.note="Shootout | native control" end
         return
     end
-    local s=H.snapshot()
+    s=s or H.snapshot()
     if not s then
         H.release35() H.note="Waiting for verified FL27 buffers" H.last=nil H.live=nil
-        H.gap=(H.gap or 0)+1
-        if H.gap>=5 then H.flow=nil end
+        H.flow=nil H.applyPlayRows(nil)
         return
     end
-    H.gap=0
     if not H.same(H.last,s) then
+        H.applyPlayRows(nil)
         H.release35() H.last=s H.live=nil H.note="Checking team ownership"
         if H.same(H.identity,s) then return end
         H.identity=s H.flow=nil H.radar=nil
@@ -2712,20 +2790,45 @@ function M.display_frame(ctx)
         match_state_dirty=false
         update_organic_engine()
     end
-    local hl,al,tele=H.fluid(s,home_mentality,away_mentality)
+    local hl,al,tele,hold_slot=H.fluid(s,home_mentality,away_mentality)
     if not hl then
+        H.applyPlayRows(nil)
         if H.radar and (H.radar.period~=match_period or H.radar.hs~=home_score or H.radar.as~=away_score) then H.radar=nil end
         if H.radar and not H.flow then H.radar.last=nil end
-        H.release35() H.note=H.panel(tele.." | last reading") return
+        if not hold_slot then H.release35() end
+        H.note=H.panel(tele.." | last reading") return
     end
     local h=H.drive(s,"h",home_id,hl,H.tactic(s,"h",home_quick_preset))
     local a=H.drive(s,"a",away_id,al,H.tactic(s,"a",away_quick_preset))
-    H.note=H.panel("Home  "..h.."\nAway  "..a.."\n"..tele.." | Pass "..H.pass)
+    H.applyPlayRows(H.flow)
+    H.note=H.panel("Home  "..h.."\nAway  "..a.."\n"..tele.." | Pass "..H.pass
+        ..(H.shots and " | Shot "..H.shots.current or ""))
 end
 function M.key_down(ctx,key)
     if key==0x39 then H.show=not H.show return true end
     if not H.ready then return false end
-    if key==0x35 and engine_enabled and H.quick and H.live then
+    if key==0x43 and detected_env=="fl27" and engine_enabled then
+        local was=H.coach
+        local s=H.snapshot()
+        if not was and (not s or not H.same(s,H.live) or H.int(s.game+0x116C,4)~=1) then
+            logf("Coach toggle requires active play")
+            return true
+        end
+        H.applyPlayRows(nil)
+        H.reset()
+        if not was then
+            H.coach={ctx=ctx,game=s.game,m=s.m,hr=s.h.r,ar=s.a.r,own=s.own}
+            ctx.fhe_coach37={game=s.game,m=s.m,own=s.own,home=home_id,away=away_id}
+            logf("Coach both ON | controller mask %d",s.own)
+        end
+    elseif key==0x32 then
+        CPU.audit()
+        return true
+    elseif key==0x33 then
+        CPU.enabled=not CPU.enabled
+        if not CPU.enabled then CPU.restore() end
+        logf("CpuLevel tuning %s",CPU.enabled and "on" or "off")
+    elseif key==0x35 and engine_enabled and H.quick and H.live then
         H.preview=not H.preview
         H.sides.h.preset=nil H.sides.a.preset=nil
         logf("CPU P3 test %s",H.preview and "on" or "off")
@@ -2741,7 +2844,7 @@ function M.key_down(ctx,key)
         apply_duel_neutralizer(duel_neutralizer_enabled)
     elseif key==0x34 then
         engine_enabled=not engine_enabled
-        if not engine_enabled then restore_touched_rows() end
+        if not engine_enabled then CPU.restore() end
         H.reset()
     else return false end
     match_state_dirty=true
@@ -2750,8 +2853,11 @@ end
 function M.overlay_on(ctx)
     if not H.show then return "" end
     local mode=not H.ready and "INACTIVE" or not engine_enabled and "STANDBY" or H.preview and "CPU P3 TEST" or "AUTO"
-    return string.format("Movement Project | FHE 3.5 | %s | %d'  %d - %d | OVR %d / %d\n%s\n4 Dynamics   5 P3 test   6 Presets %s   7 Stats   8 Mentality %s   9 HUD   0 Duel %s",
-        mode,match_time,home_score,away_score,home_ovr or 0,away_ovr or 0,H.note,
+    mode=mode..(H.coach and " | C COACH BOTH ON" or " | C Coach both OFF")
+    local difficulty=DIFFICULTY_NAMES[current_difficulty]
+    local tuning=CPU.fault and "conflict" or not CPU.enabled and "off" or CPU.status
+    return string.format("Movement Project | FHE 3.7.1 | %s | %d'  %d - %d | OVR %d / %d\n%s\n2 Row log   3 CpuLevel %s | %s\n4 Dynamics   5 P3 test   6 Presets %s   7 Stats   8 Mentality %s   9 HUD   0 Duel %s",
+        mode,match_time,home_score,away_score,home_ovr or 0,away_ovr or 0,(Coach.status and Coach.status.."\n" or "")..H.note,difficulty or "unknown",tuning,
         H.quick and "on" or "off",H.levels and "on" or "off",duel_neutralizer_enabled and "on" or "off")
 end
 return M
