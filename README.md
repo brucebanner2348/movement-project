@@ -20,6 +20,9 @@ Sider Lua modules, tools, and technical docs for PES / SP Football Life gameplay
 | `FL27_ParallelMark.lua` | `0.2` (`E024ADE72021`) | Bounded defending-only parallel marking & wide-cover prototype | Disabled in live `sider.ini` — needs work later |
 | `FoxLocomotion_Fluidity.lua` + `fox_locomotion.txt` | v2.0 (parked) | Legacy standalone float patches + blend hook (`ps2_anim_select=0` in live txt) | Parked / commented out in live `sider.ini` (cubic+quintic blend moved into `FL27_AnalogCarry.lua 0.3.2`) |
 
+## LiveCPK Animation Mod (`SiderAddons/livecpk/root/`)
+16 animation files (`29.78 MB` total): 10 body MTARs (`FoxAnim/Body/body_anime_file0..9.mtar`), `AnimeTable/bin/` (`Animetable.bin`, `Parametricblendtable.bin`, `Slidedribble.bin`), and `Mbinfo/bin/` (`Animation.bin`, `CancelData.bin`, `DemoConnectData.bin`). Enable in `sider.ini` with `cpk.root = ".\livecpk\root"`.
+
 ## Tools (`tools/FHE_Edit_Tactics_Sync/`)
 Python source (GUI + CLI) to sync real-world tactics into any PES 2021 / FL `EDIT00000000` using the public ESPN Soccer API and export matching `teams.txt` / `presets.txt`.
 - Third-party binaries (`decrypter21.exe`, `FL_key.bin`) and save files (`EDIT00000000`) are intentionally excluded from this repository. Supply your own `tools/decrypter21.exe` (and `FL_key.bin` for Football Life) to run locally.
@@ -31,7 +34,7 @@ Python source (GUI + CLI) to sync real-world tactics into any PES 2021 / FL `EDI
 - `technical_documentation.md` / `.txt` — full manifest, SHA-256 hashes, and plain-text OP notes
 
 ## Excluded From Git
-- `save/EDIT00000000`, `FL_key.bin`, `decrypter21.exe`, LiveCPK `Animation.bin` / `CancelData.bin`, `.bak-*`, build caches, and compiled `.exe`/`.zip` files.
+- `save/EDIT00000000`, `FL_key.bin`, `decrypter21.exe`, `.bak-*`, build caches, and compiled `.exe`/`.zip` files.
 
 ## Known Open Items
 - 3 telemetry vtable checks in `FreeHeartEngine_Organic.lua` (`H.observe` / `H.fluid`, lines 2265 / 2386 / 2387) are still hardcoded to FL27 RVAs (`0x259B150`, `0x259AFB0`, `0x259D590`).

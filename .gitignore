@@ -1,6 +1,7 @@
 *.bak*
 *.exe
 *.bin
+!SiderAddons/livecpk/root/**/*.bin
 *.zip
 EDIT00000000*
 cache/
