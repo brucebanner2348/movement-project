@@ -23,6 +23,7 @@ Python source (GUI + CLI) to sync real-world tactics into any PES 2021 / FL `EDI
 - Third-party binaries (`decrypter21.exe`, `FL_key.bin`) and save files (`EDIT00000000`) are intentionally excluded from this repository. Supply your own `tools/decrypter21.exe` (and `FL_key.bin` for Football Life) to run locally.
 
 ## Documentation (`docs/`)
+- `FL27_Engine_Technical_Reference.html` — pure game-side `FL_2027.exe` engine & data reference (RVAs, runtime structs, ball/trap/AI/dribble pipelines, PES 2019 parity; no mod internals)
 - `FHE_3.5_Technical_Breakdown.html` — interactive technical reference (SVG architecture diagram, searchable RVA/vtable table, formulas, open audit findings)
 - `FHE_3.5_Technical_Breakdown.pdf` — print-styled A4 PDF export
 - `technical_documentation.md` / `.txt` — full manifest, SHA-256 hashes, and plain-text OP notes

@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FL_2027.exe — Game-Side Technical Reference</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel2: #1c222b;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-soft: rgba(88,166,255,0.12);
+    --green: #3fb950;
+    --green-soft: rgba(63,185,80,0.14);
+    --amber: #d29922;
+    --amber-soft: rgba(210,153,34,0.14);
+    --red: #f85149;
+    --red-soft: rgba(248,81,73,0.14);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 265px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  nav {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: #0a0e14;
+    border-right: 1px solid var(--border);
+    padding: 18px 14px 28px;
+  }
+  .brand { font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 3px; }
+  .brand-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-bottom: 14px; }
+  .search-box {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12.5px;
+    margin-bottom: 14px;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .nav-group {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin: 14px 6px 6px;
+    font-weight: 600;
+  }
+  nav a {
+    display: block;
+    color: #c9d1d9;
+    text-decoration: none;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12.8px;
+    margin-bottom: 1px;
+  }
+  nav a:hover { background: var(--panel); color: var(--accent); }
+  nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .nav-meta {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  main { padding: 28px 36px 80px; max-width: 1220px; }
+  header.hero {
+    background: linear-gradient(135deg, #161b22 0%, #101826 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 26px;
+    margin-bottom: 20px;
+  }
+  header.hero h1 { margin: 0 0 8px; font-size: 25px; letter-spacing: -0.3px; }
+  header.hero p { margin: 0 0 16px; color: #c9d1d9; max-width: 840px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+  .kpi {
+    background: rgba(13,17,23,0.7);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-val { font-size: 14.5px; font-weight: 700; font-family: var(--mono); margin-top: 3px; color: var(--text); }
+  .kpi-sub { font-size: 11.3px; color: var(--muted); margin-top: 2px; }
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
+  .pill {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: #c9d1d9;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--accent); }
+  .pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    scroll-margin-top: 16px;
+  }
+  section.hidden { display: none; }
+  section h2 {
+    margin: 0 0 4px;
+    font-size: 18.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sec-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid rgba(88,166,255,0.28);
+  }
+  .sec-lead { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  h3 {
+    margin: 16px 0 8px;
+    font-size: 14px;
+    color: #f0f6fc;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 5px;
+  }
+  p { margin: 8px 0; color: #d0d7de; }
+  ul { margin: 6px 0 10px; padding-left: 20px; color: #d0d7de; }
+  li { margin: 4px 0; }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(110,118,129,0.18);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #e6edf3;
+  }
+  .table-wrap { overflow-x: auto; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.6px; }
+  th, td {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--panel2);
+    color: #f0f6fc;
+    font-weight: 600;
+    font-size: 11.8px;
+    white-space: nowrap;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+  .mono { font-family: var(--mono); font-size: 11.9px; }
+  .badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+  .b-live { background: var(--green-soft); color: var(--green); border: 1px solid rgba(63,185,80,0.35); }
+  .b-static { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(88,166,255,0.35); }
+  .b-warn { background: var(--red-soft); color: var(--red); border: 1px solid rgba(248,81,73,0.35); }
+  .b-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(210,153,34,0.35); }
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 10px 14px;
+    border-radius: 0 7px 7px 0;
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  .callout.warn { border-color: var(--red); background: var(--red-soft); }
+  .callout.amber { border-color: var(--amber); background: var(--amber-soft); }
+  .diagram-box {
+    background: #0a0e14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .card h4 { margin: 0 0 6px; font-size: 13.5px; color: #f0f6fc; }
+  .footer { margin-top: 24px; font-size: 11.5px; color: var(--muted); text-align: center; padding: 12px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    main { padding: 18px 16px 60px; }
+  }
+  @media print {
+    body { background: #fff; color: #111; }
+    nav, .search-box, .filter-bar { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    section, header.hero, .card, .diagram-box { background: #fff; border-color: #ccc; color: #111; break-inside: avoid; }
+    th { background: #eee; color: #111; }
+    p, li, td { color: #222; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <div class="brand">FL_2027.exe Reference</div>
+    <div class="brand-sub">SHA ef263e8533d7 · Base 0x140000000</div>
+    <input id="search" class="search-box" type="search" placeholder="Filter (RVA, offset, routine…)">
+    <div class="nav-group">Core Engine</div>
+    <a href="#s1">01 · Build, Axes &amp; Memory Lifecycle</a>
+    <a href="#s2">02 · Runtime Object &amp; Field Map</a>
+    <a href="#s3">03 · Ball State, Events &amp; Ownership</a>
+    <div class="nav-group">Gameplay Mechanics</div>
+    <a href="#s4">04 · Trap Classifier, Attach &amp; Rate</a>
+    <a href="#s5">05 · Team Tactics &amp; Mentality Writer</a>
+    <a href="#s6">06 · CPU Passing &amp; Shot Checks</a>
+    <a href="#s7">07 · Dribbling, Steering &amp; Cancels</a>
+    <div class="nav-group">Data &amp; Parity</div>
+    <a href="#s8">08 · Game Data Files (dt18 / dt13)</a>
+    <a href="#s9">09 · PES 2019 Engine Comparison</a>
+    <a href="#s10">10 · Unknowns &amp; Unproven Items</a>
+    <div class="nav-meta">
+      <strong>Scope:</strong> Stock game binary &amp; data only.<br>
+      <strong>Addresses:</strong> Hex RVAs from <code>0x140000000</code>.<br>
+      <strong>Offsets:</strong> Hex object offsets unless noted.
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <h1>SP Football Life 2027 (<code>FL_2027.exe</code>) — Game-Side Technical Reference</h1>
+      <p>Pure engine documentation of what exists inside <code>FL_2027.exe</code> and its data archives — runtime structures, virtual tables, memory lifecycle, ball physics, ownership, trap classification, CPU tactical writers, pass/shot decision paths, dribbling/steering/cancel pipelines, and direct parity against PES 2019.</p>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Target Executable</div>
+          <div class="kpi-val">ef263e8533d7</div>
+          <div class="kpi-sub">x64 · Image base 0x140000000</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">MatchManager Ptr</div>
+          <div class="kpi-val">0x36F3DC8</div>
+          <div class="kpi-sub">Root registry for live objects</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Pitch &amp; Axes</div>
+          <div class="kpi-val">105 × 68 m</div>
+          <div class="kpi-sub">X=length · Y=height · Z=width</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Simulation Rate</div>
+          <div class="kpi-val">54 Hz</div>
+          <div class="kpi-sub">Measured 53.94 Hz (4,396 pairs)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Player Slots</div>
+          <div class="kpi-val">0..21</div>
+          <div class="kpi-sub">0–10 home · 11–21 away · 255 loose</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">PES 2019 Ref</div>
+          <div class="kpi-val">2D0BB795B670</div>
+          <div class="kpi-sub">Side-by-side isolated x64 checks</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <button class="pill active" data-tag="all">All Sections</button>
+      <button class="pill" data-tag="core">Core &amp; Memory</button>
+      <button class="pill" data-tag="physics">Ball &amp; Traps</button>
+      <button class="pill" data-tag="ai">CPU AI &amp; Tactics</button>
+      <button class="pill" data-tag="dribble">Dribbling &amp; Movement</button>
+      <button class="pill" data-tag="data">Game Data &amp; Parity</button>
+    </div>
+
+    <!-- 01 -->
+    <section id="s1" data-tags="core">
+      <h2><span class="sec-num">01</span> Build Identity, Coordinate System &amp; Memory Lifecycle <span class="badge b-live">Verified</span></h2>
+      <p class="sec-lead">How the game allocates, indexes, coordinates, and tears down live match objects.</p>
+      <div class="two-col">
+        <div class="card">
+          <h4>Build &amp; Simulation Step</h4>
+          <ul>
+            <li><strong>Executable SHA-256:</strong> <code>ef263e8533d7bf1470c7e67b33a3ccdb5b31114bdf57ea47c3cb75b6a09642d1</code></li>
+            <li><strong>Tick rate constants:</strong> int <code>54</code> and float <code>54.0</code> stored at <code>0x351AE50</code> / <code>0x351AE54</code>, initialized by <code>0x1E532F0</code>.</li>
+            <li><strong>Observed cadence:</strong> <code>53.94 Hz</code> across <code>4,396</code> adjacent active frame pairs.</li>
+            <li><strong>Pitch dimensions:</strong> <code>105 × 68 m</code> centered at <code>(0, 0, 0)</code>. <strong>X</strong> runs goal-to-goal (<code>±52.6</code>), <strong>Y</strong> is vertical height, <strong>Z</strong> runs touchline-to-touchline (<code>±34.1</code>).</li>
+            <li><strong>Penalty box region:</strong> <code>|X| ≥ 33 m</code>, <code>|Z| ≤ 23.16 m</code> (includes 3 m approach margin).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Arena Allocator &amp; Teardown</h4>
+          <ul>
+            <li><strong>Custom arena allocator:</strong> <code>0x3FDAC6</code> (<code>mov [rax+8], rdx</code>). Freed arena chunks stay mapped as <code>MEM_COMMIT</code>, so OS page state cannot distinguish live vs freed objects.</li>
+            <li><strong>Resource address floor:</strong> Valid heap/resource pointers were observed as low as <code>0x71xxxx</code> (use <code>64 KiB</code> floor, not <code>0x10000000</code>).</li>
+            <li><strong>Teardown sequence:</strong> <code>CommitRegistryListener</code> <code>0x432D94</code> → <code>0xA48630</code> → <code>0xA48210</code> clears cached wrapper read pointers (<code>+0x40</code>, <code>+0x180</code>, <code>+0x1F8</code>, <code>+0x270</code>).</li>
+            <li><strong>Safe resolution:</strong> Never read cached wrapper fields blindly; traverse the backing link chain and verify vtable + valid flag.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 155" width="100%" height="155" role="img" aria-label="MatchManager wrapper dereference chain">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#58a6ff"/>
+            </marker>
+          </defs>
+          <rect x="10" y="38" width="165" height="62" rx="8" fill="#161b22" stroke="#58a6ff" stroke-width="1.5"/>
+          <text x="92" y="64" fill="#e6edf3" font-size="12" font-family="monospace" text-anchor="middle" font-weight="bold">MatchManager*</text>
+          <text x="92" y="83" fill="#8b949e" font-size="11" font-family="monospace" text-anchor="middle">base + 0x36F3DC8</text>
+          <line x1="175" y1="69" x2="220" y2="69" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arr)"/>
+          <rect x="223" y="28" width="190" height="82" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+          <text x="318" y="53" fill="#e6edf3" font-size="12" font-family="monospace" text-anchor="middle" font-weight="bold">Wrapper (mgr + off)</text>
+          <text x="318" y="72" fill="#3fb950" font-size="10.5" font-family="monospace" text-anchor="middle">+0x00: vtable pointer</text>
+          <text x="318" y="88" fill="#d29922" font-size="10.5" font-family="monospace" text-anchor="middle">+0x08: valid byte (== 1)</text>
+          <text x="318" y="102" fill="#8b949e" font-size="10.5" font-family="monospace" text-anchor="middle">+0x10: link · +0x18: cached</text>
+          <line x1="413" y1="69" x2="458" y2="69" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arr)"/>
+          <rect x="461" y="38" width="160" height="62" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+          <text x="541" y="64" fill="#e6edf3" font-size="12" font-family="monospace" text-anchor="middle" font-weight="bold">Backing Link</text>
+          <text x="541" y="83" fill="#8b949e" font-size="11" font-family="monospace" text-anchor="middle">*(link + 0x10) → base</text>
+          <line x1="621" y1="69" x2="666" y2="69" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arr)"/>
+          <rect x="669" y="22" width="240" height="94" rx="8" fill="#161b22" stroke="#3fb950" stroke-width="1.5"/>
+          <text x="789" y="45" fill="#3fb950" font-size="12" font-family="monospace" text-anchor="middle" font-weight="bold">Body = base + bias</text>
+          <text x="789" y="66" fill="#e6edf3" font-size="10.5" font-family="monospace" text-anchor="middle">bias +4: Ball, PM, Cursor, Team</text>
+          <text x="789" y="83" fill="#e6edf3" font-size="10.5" font-family="monospace" text-anchor="middle">bias +8: MatchInfo, AnalyzeInfo</text>
+          <text x="789" y="102" fill="#d29922" font-size="10.5" font-family="monospace" text-anchor="middle">Team write buf: base + 0xC148</text>
+          <text x="460" y="140" fill="#8b949e" font-size="11" font-family="sans-serif" text-anchor="middle">Cached pointer wrapper+0x18 equals either 0 or Body; TeamContext wrapper+0x20 equals 0 or base + 0xC148.</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="s2" data-tags="core">
+      <h2><span class="sec-num">02</span> Runtime Object &amp; Field Map <span class="badge b-live">Verified</span></h2>
+      <p class="sec-lead">Every verified match object under <code>MatchManager</code>, its virtual table RVA, body alignment bias, and documented member offsets. Player IDs are zero-based match slots (unrelated to database/EDIT IDs).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Object</th><th>Location / Stride</th><th>VTable RVA</th><th>Bias</th><th>Field Offsets &amp; What They Hold</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>BallInfoRef</code></td>
+              <td class="mono">mgr + 0x28</td>
+              <td class="mono">0x259AFB0</td>
+              <td class="mono">+4</td>
+              <td>Placed by constructor <code>0xA44987</code>; name accessor <code>0x4BC170</code> returns <code>"BALL"</code>.<br>
+              <code>+0x88/+0x8C/+0x90</code>: current XYZ floats (future predictions follow at stride <code>0x28</code>).<br>
+              <code>+0x2948</code>: motion/velocity vector (<code>0xA57720</code>; magnitude <code>0xA5766F</code>).<br>
+              <code>+0x290C</code>: keep/touch player slot. <code>+0x2910</code>: alt touch slot. <code>+0x2918</code>: event flags. <code>+0x291C</code>: event state.</td>
+            </tr>
+            <tr>
+              <td><code>CursorInfoRef</code></td>
+              <td class="mono">mgr + 0x168</td>
+              <td class="mono">0x2597558</td>
+              <td class="mono">+4</td>
+              <td>Array of <code>24</code> records, stride <code>116</code> bytes.<br>
+              <code>+0x00</code> (u8): side (<code>0</code>=home, <code>2</code>=away). <code>+0x03</code> (u8): active indicator. <code>+0x0D</code> (u8): human flag (<code>0</code>=human). <code>+0x10..0x13</code>: pad ID (<code>0xFFFFFFFF</code> if unassigned). <code>+0x20</code> (i32): assigned match slot (<code>0..21</code>).</td>
+            </tr>
+            <tr>
+              <td><code>MatchInfo</code></td>
+              <td class="mono">mgr + 0x258</td>
+              <td class="mono">0x25969B8</td>
+              <td class="mono">+8</td>
+              <td><code>+0x116C</code> (i32): match phase (<code>1</code> = live active play).<br>
+              <code>+0x1198</code> (i32): simulation frame/tick stamp (increments monotonically per active tick; used for torn-read detection).</td>
+            </tr>
+            <tr>
+              <td><code>TeamContext[0..1]</code></td>
+              <td class="mono">mgr + 0x1910<br>stride 0x28</td>
+              <td class="mono">0x2596CD8</td>
+              <td class="mono">+4</td>
+              <td>Read body = <code>base + 4</code>; paired write buffer = <code>base + 0xC148</code> (selected by <code>0x41ED86</code>).<br>
+              <code>+0x134</code>: copied from <code>+0xBCC</code> by <code>0x4F6DCA</code>.<br>
+              <code>+0x254</code> (u8): attack direction sign (<code>1</code> or <code>255</code>, flips at halftime).<br>
+              <code>+0x8E08</code> (i32): active tactical preset index (<code>0</code>=P1, <code>1</code>=P2, <code>2</code>=P3).<br>
+              <code>+0x8E08 + (0x8C8|0x28) + plan×132</code>: 11 role structs (stride <code>12</code> bytes; role ID at <code>+0</code>, <code>0</code>=GK).<br>
+              <code>+0xA26D</code> (u8): auto-tactics active flag. <code>+0xA270</code> (u8): preset switch enable.<br>
+              <code>+0xB8A4</code> (i32): live mentality level (<code>0..4</code>; <code>2</code>=neutral, <code>3</code>=attacking, <code>1</code>=defensive).<br>
+              <code>+0xB8C0</code> (i32): tick stamp of last mentality write.</td>
+            </tr>
+            <tr>
+              <td><code>PlayerMoveRef[0..21]</code></td>
+              <td class="mono">mgr + 0x1DC0<br>stride 0x28</td>
+              <td class="mono">0x259B150</td>
+              <td class="mono">+4</td>
+              <td>Indexed by <code>0xA48A10</code>. Only slots <code>0–21</code> are match players (other records exist beyond 21).<br>
+              <code>+0x55C/+0x560/+0x564</code>: player XYZ floats.<br>
+              <code>+0x574/+0x578/+0x57C</code>: movement/velocity vector floats.</td>
+            </tr>
+            <tr>
+              <td><code>AnalyzeInfo</code></td>
+              <td class="mono">mgr + 0x2950</td>
+              <td class="mono">0x259D590</td>
+              <td class="mono">+8</td>
+              <td><code>+0x2601C</code> (i32): active controlling player slot (<code>0–10</code> home, <code>11–21</code> away, <code>255</code> loose).<br>
+              <code>+0x2483C</code> (i32): potential acquisition candidate slot (not confirmed control).<br>
+              <code>+0x22E4C + slot×0xC8 + oppSide×0x58</code>: distance-sorted opposing proximity table (producer at <code>0x45DB36–0x45DBA1</code>).</td>
+            </tr>
+            <tr>
+              <td><code>PadInputRef</code></td>
+              <td class="mono">mgr + 0x29C8</td>
+              <td class="mono">—</td>
+              <td class="mono">+4</td>
+              <td>Ring buffer of <code>100</code> input records, stride <code>0x20</code> (validated by <code>0xA55D84</code>).<br>
+              <code>+0x04</code> (f32): angle. <code>+0x08</code> (f32): strength. Session phase offset varies.</td>
+            </tr>
+            <tr>
+              <td><code>AnimContext[0..21]</code></td>
+              <td class="mono">player ptr</td>
+              <td class="mono">0x25E34D8</td>
+              <td class="mono">—</td>
+              <td><code>+0x20</code> (f32): facing/heading degrees. <code>+0x354</code>: clip record array (stride <code>0x20</code>, count <code>+0x420</code>, time <code>+0x35C</code>).<br>
+              <code>+0x428</code>: <code>AdjustTransXZ</code>. <code>+0x4D0</code>: <code>AdjustAngle</code>.<br>
+              <code>+0xA08</code>: skeleton/rig pointer. <code>+0xAC8</code> (u8): action ID (<code>4</code>=dribble, <code>7</code>=trap).<br>
+              <code>+0xAE0</code> (u16): active clip ID (cross-check <code>+0x3B50</code>; lookup via <code>0x6F7077 → 0x6E6BD0</code>).<br>
+              <code>+0xC78</code>: Trap sub-object (vt <code>0x25E1ED0</code>, slot 7 via <code>0x6D9085</code>).<br>
+              <code>+0x2458</code> (u8): match slot (<code>0..21</code>). <code>+0x3758</code> (f32): animation playback rate. <code>+0x3B18</code> (f32): trap/scale factor (observed <code>0.95..1.0833</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section id="s3" data-tags="physics core">
+      <h2><span class="sec-num">03</span> Ball Physics, Event Observers &amp; Ownership <span class="badge b-live">Live + Static</span></h2>
+      <p class="sec-lead">What the ball trajectory solver computes and why event IDs differ sharply from continuous control.</p>
+      <ul>
+        <li><strong>Continuous ball motion accuracy:</strong> Across <code>4,269</code> moving live pairs at <code>53.94 Hz</code>, predicted next-frame XYZ matched actual XYZ within <code>0.001</code> units on <strong>4,255 / 4,269</strong> pairs. Airborne median horizontal speed per step was <code>54.23</code>.</li>
+        <li><strong>Ball trajectory solver (<code>0x865EA3</code> case 6 → <code>0x86B690</code>):</strong> Uses <code>0xA57800</code> (ball read), <code>0x731BB0</code> (shared with <code>BallInfoUpdateFutureDataAll</code>), and <code>0x876360</code> (step). Contains 10 operand slots (T1 trial increments, T3a signed corrections, T1a conditional increment, T1b Y test, T3 capped early midpoint bias). <code>0x15A1780</code> imports <code>sqrtf</code>; no reciprocal-estimate instructions appear in the scanned solver.</li>
+        <li><strong>Keep vs Touch observers (event history, not live ownership):</strong>
+          <ul>
+            <li><code>ObserverBallKeep</code> (<code>0xA179C0</code>): state <code>+0x291C == 1</code> and flags <code>+0x2918 &amp; 0x10</code> (via <code>0xA57950</code>), reads slot <code>+0x290C</code> at <code>0xA18840</code>. All 27 filtered event ticks identified the closest player (≤0.98 units).</li>
+            <li><code>ObserverBallTouch</code> (<code>0xA17B30</code>): state <code>2</code> and flags <code>&amp; 0x04</code> (via <code>0xA57930</code>), reads slot <code>+0x2910</code> at <code>0xA186B7</code>. Touches occur without changing keep ID.</li>
+            <li>Across 1,549 filtered live samples, keep and touch disagreed in <strong>120 samples</strong>, and the keep slot sat &gt;5 units from the ball in <strong>662 samples</strong> (e.g., ball at height 6.19 and 31.90 away horizontally while both read <code>0</code>).</li>
+          </ul>
+        </li>
+        <li><strong>Authoritative active controller:</strong> <code>AnalyzeInfo + 0x2601C</code> tracks who currently controls the ball (<code>0–10</code> home, <code>11–21</code> away, <code>255</code> loose). Validated against <strong>410 live control samples within 2 units</strong>. <code>+0x2483C</code> is a candidate slot only.</li>
+        <li><strong>Direction cosine of ball velocity:</strong> On <code>1,361 / 1,422</code> moving sample pairs, <code>+0x2948</code> direction cosine exceeded <code>0.95</code> (median <code>0.99953</code>).</li>
+      </ul>
+    </section>
+
+    <!-- 04 -->
+    <section id="s4" data-tags="physics dribble">
+      <h2><span class="sec-num">04</span> Trap Classification, Ball Attachment &amp; Rate Routing <span class="badge b-static">Static + Live</span></h2>
+      <p class="sec-lead">How incoming ball speed/scale maps to reception classes, how attachment flags toggle, and how animation playback rate is routed.</p>
+      <div class="two-col">
+        <div class="card">
+          <h4>Trap Classifier Chain</h4>
+          <ul>
+            <li>Call path: <code>0x797FB2 → 0x84BCA0 → 0x6E69F0 → 0xA6D380</code>.</li>
+            <li>Inputs: ball scalar multiplied by <code>AnimContext+0x3B18</code> (observed <code>0.95–1.0833</code>).</li>
+            <li>Cutoffs table at <code>0x2648668</code>.</li>
+            <li>Output classes: <code>1 / 1 / 2 / 2 / 3 / split / 4 / 5 / 5</code>, else <code>6</code>.</li>
+            <li>Bucket 5 splits at <code>0x84BD0B</code>: scaled input <code>&gt; 1.1</code> → <code>4</code>, else <code>3</code>.</li>
+            <li>Caller <code>0x797FC1</code> folds class <code>6</code> into <code>5</code> before storing at stack <code>+0xE0</code>; <code>0x849450</code> consumes <code>+0x70</code>.</li>
+            <li>Observed trap playback speed: median <strong>1.065 nominal ticks per game tick</strong> (min <code>0.998</code>) across 2,102 continuous trap steps.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4><code>BallAttach</code> Flags &amp; Rate Routing</h4>
+          <ul>
+            <li><strong>Player update flags:</strong> <code>0x9F17EB → 0x6EDCE0</code> sets bits <code>0x20</code> or <code>0x40</code>; <code>0x6EE071</code> clears both.</li>
+            <li><strong>Flag test:</strong> <code>0x6EBF80</code> tests <code>[[Player+0x7D8]+0x2460] &amp; 0x60</code>.</li>
+            <li><strong>Attach / release:</strong> <code>0x9F18BC</code> activates <code>BallAttach</code> ID/flag; <code>0x9F1902</code> releases. Never observed active during ordinary foot control samples.</li>
+            <li><strong>Animation rate router (<code>0x1FD4550</code>):</strong> Routes to <code>0xA86890</code> (<code>base + 3×(mode−2)</code> for modes <code>0..4</code>, else <code>+12</code>) or <code>0xA3BE30</code> (<code>1× / 2× / 3× base</code>) feeding <code>0x14A1820</code> (<code>+0x9C</code> rate min <code>30</code>, <code>+0xA8</code> dirty). Direct base path: <code>0x1FD5185</code>; scalar ÷ float rate: <code>0x1FD5023</code>.</li>
+            <li><strong>Low-level rate setter:</strong> <code>0x1AF3330</code> computes current clip rate; <code>0x6F4E60</code> writes <code>AnimContext+0x3758</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section id="s5" data-tags="ai core">
+      <h2><span class="sec-num">05</span> Team Tactics &amp; CPU Mentality Writer <span class="badge b-live">Live + Static</span></h2>
+      <p class="sec-lead">How the game selects active team write buffers, evaluates CPU mentality transitions, and handles tactical presets.</p>
+      <ul>
+        <li><strong>Write-buffer selection:</strong> <code>0x41ED86</code> selects <code>TeamContext</code> write buffer at <code>base + 0xC148</code>.</li>
+        <li><strong>CPU mentality update call chain:</strong>
+          <ol>
+            <li><code>0x4F6DB8</code> calls <code>0x51E910</code>.</li>
+            <li><code>0x4F6DCA</code> copies <code>+0xBCC</code> into <code>team + 0x134</code>.</li>
+            <li><code>0x4F6DD3</code> calls <code>0x4F8350</code>.</li>
+            <li>CPU decision branch <code>0x4F85DA</code> inspects <code>+0x134</code>, <code>+0x210</code>, and match phase.</li>
+            <li><code>0x4F86E7</code> writes mentality level <code>0..4</code> to <code>+0xB8A4</code>; <code>0x4F870C</code> writes change tick to <code>+0xB8C0</code>.</li>
+            <li><code>0x4F86D7</code> sits immediately upstream of the level store inside the same block.</li>
+          </ol>
+        </li>
+        <li><strong>Preset &amp; role tables:</strong> <code>+0x8E08</code> stores active preset (<code>0..2</code>). Two mirrored role arrays sit at <code>+0x8E08 + 0x8C8 + plan×132</code> and <code>+0x8E08 + 0x28 + plan×132</code> (11 slots × 12 bytes; role ID at <code>+0</code>, where <code>0</code>=GK). Switching requires <code>+0xA26D == 0</code> (auto-tactics off) and <code>+0xA270 == 1</code> (switch allowed).</li>
+        <li><strong>Legend / AI dispatcher notes:</strong> 34-row CPU level table resides at RVA <code>0x2645A40</code> (6 numeric, 20 native switches, 8 protected). Legend slot-6 relay sits at <code>0x1FCDE5D</code> (relay <code>0x1FCDEB6</code>); dispatcher at <code>0x1FC09D0</code>. DivZero location: <code>0x628747</code>.</li>
+        <li><strong>Duel handler:</strong> RVA <code>0x5032A0</code> (FL27; Steam PES 2021 1.07.02 shifts <code>+0x6E0</code>).</li>
+      </ul>
+    </section>
+
+    <!-- 06 -->
+    <section id="s6" data-tags="ai">
+      <h2><span class="sec-num">06</span> CPU Pass Selection &amp; Shot Gate Operands <span class="badge b-static">Static</span></h2>
+      <p class="sec-lead">Static control flow of the two primary CPU passing helpers and exact stock float operands for shooting checks.</p>
+
+      <h3>A. <code>ThinkUnitPassForward</code> (vtable slot 2 @ <code>0x212A700</code> → helper <code>0x2125C80</code>)</h3>
+      <ol>
+        <li>Iterates all 11 teammates (<code>side × 11</code>). Status lookup at <code>0x2125E6F</code> must return <code>11</code> on this path. Returns <code>255</code> if no candidate survives.</li>
+        <li><strong>Directional lane check (<code>0x21261E6 → 0x63DAB0 → 0x63CD90</code>):</strong> Flips side with <code>XOR 1</code>, checks up to 11 opponents using eligibility, movement-adjusted positions, and angular bounds. Accumulates blocking opponents; returns true only when count is <code>0</code> (geometric clearance, not time-to-intercept).</li>
+        <li><strong>Receiver proximity test (<code>0x2126201–0x21262C4</code>):</strong> Indexes <code>AnalyzeInfo + 0x22E4C + candidate×0xC8 + oppSide×0x58</code>. Compares squared distance against squared literal thresholds below. If actual &lt; threshold², candidate is rejected.</li>
+        <li><strong>Conditional proximity bypass (<code>0x2126204</code>):</strong> <code>0x2125E8A</code> and <code>0x2125E9D</code> call <code>0x63E010</code> and <code>0x63E270</code> (ending at <code>0x699710</code> and <code>0x699820</code>), checking local <code>+0x178 == 0</code> and <code>+0x17C ≤ 0</code>. When both return true, the proximity test is skipped.</li>
+        <li><strong>Target selection:</strong> Enforces <code>|ΔX| ≤ 35</code> at <code>0x21262CA</code>. Special case at <code>0x21264D5</code> selects immediately; otherwise <code>0x21264F9–0x212652E</code> picks the surviving player with the largest direction-signed <code>X</code>.</li>
+      </ol>
+
+      <div class="callout warn">
+        <strong>Shared <code>.rdata</code> float warning:</strong> Every threshold literal read by <code>ThinkUnitPassForward</code> is shared by hundreds to thousands of unrelated instructions in the executable.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Check Instruction RVA</th><th><code>.rdata</code> Literal RVA</th><th class="num">Float Value</th><th class="num">Global XRefs</th><th>Role in <code>2125C80</code></th></tr></thead>
+          <tbody>
+            <tr><td class="mono">0x2126204</td><td class="mono">—</td><td class="num">jne</td><td class="num">—</td><td>Skips receiver proximity block when bypass conditions hold</td></tr>
+            <tr><td class="mono">0x2126259</td><td class="mono">0x259BDDC</td><td class="num">1.5</td><td class="num">615</td><td>Lower receiver proximity / lane floor (<code>movaps xmm6, xmm14</code>)</td></tr>
+            <tr><td class="mono">0x21262FE</td><td class="mono">0x258C264</td><td class="num">3.0</td><td class="num">1,192</td><td>Inner projected proximity threshold</td></tr>
+            <tr><td class="mono">0x21262B4</td><td class="mono">0x259222C</td><td class="num">5.0</td><td class="num">1,542</td><td>Mid receiver proximity threshold</td></tr>
+            <tr><td class="mono">0x21262F1</td><td class="mono">0x259BDF0</td><td class="num">7.0</td><td class="num">345</td><td>Secondary projected threshold</td></tr>
+            <tr><td class="mono">0x212626D</td><td class="mono">0x259BDF4</td><td class="num">8.0</td><td class="num">716</td><td>Upper receiver proximity threshold</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>B. <code>ThinkUnitPassSafety</code> &amp; Goalkeeper Reuse</h3>
+      <ul>
+        <li><code>0x212B520</code> calls <code>0x2126B70</code> (uses <code>0x63DAB0</code>) and <code>0x2128490</code>.</li>
+        <li><code>0x2128490</code> scans an ordered same-side list, requires adjusted X/Z squared separation in <code>[100, 900]</code> (<code>10–30 m</code>) at <code>0x21288D2</code> via <code>0xA8F890</code>, calls <code>0x63DE20 → 0x63DC10 → 0x63CD90</code>, and returns the first qualifying slot at <code>0x21289B6</code>.</li>
+        <li>Goalkeeper coaching reuses both Forward and Safety helpers at <code>0x2133A39</code> and <code>0x2133A53</code>.</li>
+      </ul>
+
+      <h3>C. <code>ThinkUnitShoot</code> Stock Float Operands</h3>
+      <ul>
+        <li><code>0x25C5940</code> (Gate1): little-endian bytes <code>0b d7 23 3f</code> (1 ULP above packed <code>0.64</code> = <code>0a d7 23 3f</code>).</li>
+        <li><code>0x26444EC</code> (Gate2, 2 operands): little-endian bytes <code>28 5c 4f 3f</code> (1 ULP below packed <code>0.81</code> = <code>29 5c 4f 3f</code>).</li>
+      </ul>
+    </section>
+
+    <!-- 07 -->
+    <section id="s7" data-tags="dribble">
+      <h2><span class="sec-num">07</span> Dribbling, Direction Selection, Steering &amp; Cancels <span class="badge b-live">Static + Emulated</span></h2>
+      <p class="sec-lead">How the game turns stick input into animation bins, candidate clips, cancellation windows, and post-selection angle/root adjustments.</p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 140" width="100%" height="140" role="img" aria-label="FL27 dribble execution pipeline">
+          <defs>
+            <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#58a6ff"/>
+            </marker>
+          </defs>
+          <rect x="8" y="30" width="142" height="64" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+          <text x="79" y="55" fill="#e6edf3" font-size="11" font-family="monospace" text-anchor="middle" font-weight="bold">Command Input</text>
+          <text x="79" y="72" fill="#8b949e" font-size="9.8" font-family="monospace" text-anchor="middle">7A4D30 · cmd+0x5E4</text>
+          <text x="79" y="85" fill="#8b949e" font-size="9.8" font-family="monospace" text-anchor="middle">buckets .55 / .71</text>
+          <line x1="150" y1="62" x2="178" y2="62" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+          <rect x="181" y="30" width="145" height="64" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+          <text x="253" y="55" fill="#e6edf3" font-size="11" font-family="monospace" text-anchor="middle" font-weight="bold">Move Divisor</text>
+          <text x="253" y="72" fill="#d29922" font-size="9.8" font-family="monospace" text-anchor="middle">7A4E50 → 7B4A60</text>
+          <text x="253" y="85" fill="#8b949e" font-size="9.8" font-family="monospace" text-anchor="middle">index @ 7A4F36</text>
+          <line x1="326" y1="62" x2="354" y2="62" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+          <rect x="357" y="30" width="160" height="64" rx="7" fill="#161b22" stroke="#58a6ff" stroke-width="1.5"/>
+          <text x="437" y="55" fill="#58a6ff" font-size="11" font-family="monospace" text-anchor="middle" font-weight="bold">Dir Bin &amp; Grid</text>
+          <text x="437" y="72" fill="#e6edf3" font-size="9.8" font-family="monospace" text-anchor="middle">7B05F0 → 7B2D60</text>
+          <text x="437" y="85" fill="#8b949e" font-size="9.8" font-family="monospace" text-anchor="middle">6EB100 (18) / 6DE990</text>
+          <line x1="517" y1="62" x2="545" y2="62" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+          <rect x="548" y="30" width="150" height="64" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+          <text x="623" y="55" fill="#e6edf3" font-size="11" font-family="monospace" text-anchor="middle" font-weight="bold">Clip &amp; Cancel</text>
+          <text x="623" y="72" fill="#8b949e" font-size="9.8" font-family="monospace" text-anchor="middle">6ABB30 lookup</text>
+          <text x="623" y="85" fill="#8b949e" font-size="9.8" font-family="monospace" text-anchor="middle">6AF8E0 bits 13..22</text>
+          <line x1="698" y1="62" x2="726" y2="62" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arr3)"/>
+
+          <rect x="729" y="30" width="180" height="64" rx="7" fill="#161b22" stroke="#3fb950" stroke-width="1.5"/>
+          <text x="819" y="55" fill="#3fb950" font-size="11" font-family="monospace" text-anchor="middle" font-weight="bold">In-Clip Adjust</text>
+          <text x="819" y="72" fill="#e6edf3" font-size="9.8" font-family="monospace" text-anchor="middle">A92950 → AdjustAngle</text>
+          <text x="819" y="85" fill="#8b949e" font-size="9.8" font-family="monospace" text-anchor="middle">AdjustTransXZ (+0x428)</text>
+
+          <text x="460" y="122" fill="#8b949e" font-size="11" font-family="sans-serif" text-anchor="middle">Dribble dispatcher invokes 7B05F0 at 7B39DB. Candidate 22.5° grid is used for clip lookup — NOT a global movement heading lock.</text>
+        </svg>
+      </div>
+
+      <ul>
+        <li><strong>Command strength bucketing (<code>0x7A4D30</code> → <code>0x7A4DCE</code>):</strong> Compares engine command scalar <code>+0x5E4</code> against <code>0.55</code> and <code>0.71</code> (3 ranges). Output <code>+0x08</code> holds desired heading. Note this value is downstream of raw stick magnitude and can stay at <code>0.60</code> during sustained full-stick jogs before switching to <code>1.00</code>.</li>
+        <li><strong>18 nonuniform bins &amp; 22.5° fallback grid:</strong> <code>0x7B05F0</code> calls <code>0x7B2D60</code> at <code>0x7B0C18</code>. Branch <code>0x7B32D3 → 0x6EB100</code> classifies relative heading into 18 nonuniform bins (forward boundary <code>15.5°</code>; table at <code>0x25E36C0</code>). If that candidate is unavailable, <code>0x7B32FC → 0x6DE990</code> picks the nearest allowed direction on a <code>22.5°</code> grid (two separate left/right near-zero entries). Result feeds clip lookup <code>0x6ABB30</code>.</li>
+        <li><strong>Cancel bits &amp; timing floor:</strong> <code>0x6E6960 → 0x6E68C0</code> indexes <code>ctx+0x354</code> (stride <code>0x20</code>, count <code>+0x420</code>, time <code>+0x35C × 54</code> rounded). <code>0x6AF8E0</code> reads slot 5 <code>+0xA0</code> cancel bits <code>13..22</code> (last index <code>0x7B075A</code>). At <code>0x7B0853</code> / <code>0x7B087A</code>, flag <code>+0x0B</code> of config <code>0x2A</code> + positive threshold enforces a floor of <code>trunc(54 × 0.425) = 22</code> ticks (e.g., clip <code>641</code> base record = <code>20</code>). <code>0x7B1425</code> gates one branch, not all motion.</li>
+        <li><strong>Rotation metadata (<code>RotData</code>):</strong> Slot 6 <code>+0xC8</code>, read by <code>0x6B1C70</code>, <code>0x6B1F00</code>, <code>0x6B1D00</code>. Clip <code>641</code> stores angle <code>−68°</code> before mirroring, markers <code>16 / 20</code> at rate <code>1</code>.</li>
+        <li><strong>In-clip angle correction (<code>0x7B0F9B–0x7B1197</code>):</strong> Uses <code>0xA92950</code> when clip timing and <code>|metadata angle| &lt; 90°</code> permit, capped at <code>11.25°–22.5°</code>. Emulating 1,441 quarter-degree angles shows <code>12°</code> and <code>19°</code> pick the <code>22.5°</code> nominal clip, and <code>0xA92950</code> (with <code>11.25°</code> allowance) recovers <code>12°</code> and <code>19°</code> exactly.</li>
+        <li><strong><code>AdjustAngle</code> (<code>ctx + 0x4D0</code>):</strong> Chain <code>0x1EB35A0 → 0x1EB3AE0 → 0x1EB3AF0 → 0x1EB1A50</code>. Fields: <code>+0x08</code> state (<code>2</code>=active), <code>+0x0C</code> step, <code>+0x10</code> duration, <code>+0x28</code> delta, <code>+0x2C</code> accumulated degrees, <code>+0x30</code> mode. Wraps <code>350° → 10°</code> cleanly across steps.</li>
+        <li><strong><code>AdjustTransXZ</code> (<code>ctx + 0x428</code>):</strong> <code>+0x08</code> state, <code>+0x6D</code> mode dispatch at <code>0x1EB1BF0</code>; mode 3 runs <code>0x1EB3BD0 → 0x1EB3E24 → 0x1AF7880</code>, writing XYZ to <code>[[ctx+0xA08]+0x188]+0xD0</code>.</li>
+        <li><strong>Parametric blend weights (<code>0x1AEEE05</code>):</strong> Returns via <code>0x1AF5187</code> using cubic blending for calls at <code>0x6B887C</code>, <code>0x7B1928</code>, <code>0x7B1C70</code>, <code>0x7A6C56</code>, <code>0x7A6CF1</code> (inside <code>0x7B05F0</code> for the middle two), and quintic blending elsewhere. These are blend weights, not raw stick inputs.</li>
+        <li><strong>Reception search &amp; prediction entry points:</strong> Prediction divisor called from <code>0x7A4E55</code> into <code>0x7B4B72</code> (ordinary helper <code>0x6E7BC0</code>). Reception heading candidate paths pass through <code>0x84EAE0</code> (from <code>0x79808E</code> and <code>0x84ED46</code>).</li>
+        <li><strong><code>slowDribble</code> named loader (<code>0x1E60CE0</code>):</strong> Stores bytes <code>+0x34..0x37</code> (<code>enable / jog / neutral / neutral2</code>) and floats <code>+0x38 / +0x3C</code> (<code>stickKeepTime / stickRate</code> at <code>0x1E60FB0 / 0x1E60FE2</code>). Live memory reads <code>00 01 00 00</code>, <code>1.0</code>, <code>1.0</code>.</li>
+        <li><strong>Camera &amp; command polling branches:</strong> <code>0x11A50C0</code> (camera node throttle), <code>0x11A515B</code> (match command buffering), <code>0x11A51F4</code> (match command direct poll).</li>
+      </ul>
+    </section>
+
+    <!-- 08 -->
+    <section id="s8" data-tags="data ai dribble">
+      <h2><span class="sec-num">08</span> Game Data Archives (<code>dt18_all.cpk</code> &amp; <code>dt13</code>) <span class="badge b-static">Verified</span></h2>
+      <p class="sec-lead">Documented constant objects, field offsets, archive identities, and known mislabels in third-party field CSVs.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Archive / Object</th><th>Offset</th><th>Parameter</th><th>Observed Value / Layout Note</th></tr></thead>
+          <tbody>
+            <tr><td><code>dt13</code> (base)</td><td>—</td><td>SHA-256 prefix</td><td class="mono">6097AA2AC01B (contains <code>Animation</code>, <code>CancelData</code>, <code>Parametricblendtable</code>, <code>Slidedribble</code>, 10 body MTARs)</td></tr>
+            <tr><td><code>CancelData.bin</code></td><td>slot 5 <code>+0xA0</code></td><td>Cancel timing bits</td><td>Bits <code>13..22</code>; 13-bit ID space vs PES 2019 12-bit (matched key is <code>FL27_ID − 2</code>).</td></tr>
+            <tr><td><code>constant_player.bin</code> · <code>dribble.o</code></td><td class="mono">+0x10 / +0x14</td><td>Front normal touch</td><td><code>+0x10</code> enable = <code>0</code>; <code>+0x14</code> float = <code>0</code> (PES 19) vs <code>0.55</code> (alt variant).</td></tr>
+            <tr><td><code>constant_player.bin</code> · <code>dribble.o</code></td><td class="mono">+0x30 → 0x58</td><td><code>slowDribble</code></td><td>Serialized floats sit at <code>+0x54 / +0x58</code>. <span class="badge b-warn">CSV bug</span> Editor CSV mislabels <code>+0x54 / +0x55</code> as bools.</td></tr>
+            <tr><td><code>constant_player.bin</code></td><td>dash gates</td><td>Dash / Run / Stop angles</td><td>Dash angle = <code>45°</code>. Run-to-dash &amp; Stop-to-dash = <code>67.5°</code> in FL27 (<code>180°</code> in PES 2019). Sprint-entry fields, not reception.</td></tr>
+            <tr><td><code>constant_player.bin</code></td><td>stop / burst</td><td><code>StopDist / Speed / burstTest</code></td><td>Live values: <code>40 / 110 / 1</code> (vs editor reference <code>50 / 100 / 0</code>). <code>ballplayer.o</code> and <code>ballplayerDribble.o</code> are identical.</td></tr>
+            <tr><td><code>constant_team.bin</code> · <code>spaceRun.o</code></td><td class="mono">+0x5C / +0x60 / +0x94</td><td>Free &amp; play-point distances</td><td><code>Check Free Distance</code>, <code>Check Free Distance good</code>, <code>Check Play Point Distance</code> (ref: <code>27 / 32 / 40</code>).</td></tr>
+            <tr><td><code>constant_team.bin</code> · <code>support.o</code></td><td class="mono">+0x70 / +0x78 / +0x8C / +0x98</td><td>Support box &amp; wait</td><td><code>Space Rect Length</code>, <code>Support Distance</code>, <code>Support Dist Situation Side</code>, <code>Wait Time Max</code> (ref: <code>6 / 6 / 12 / 1.0</code>).</td></tr>
+            <tr><td><code>constant_team.bin</code> · <code>basePosition.o</code></td><td class="mono">+0x34 / +0x8C / +0x120 / +0x14C / +0x150 / +0x278</td><td>Team shape &amp; DF line</td><td><code>Adjust FW Line</code>, <code>Attack Level Adjust X</code>, <code>DF Attack Width Front</code>, <code>DF Line Close Rate</code>, <code>DF Line Rate</code>, <code>Min Distance MF FW</code>.</td></tr>
+            <tr><td><code>constant_team.bin</code> · <code>defenceMark.o</code></td><td class="mono">+0xA8 / +0xAC / +0xDC</td><td>Marking gap &amp; release</td><td><code>Gap Distance</code>, <code>Keep Distance for Gap</code>, <code>Release Check Target DF Line Distance</code> (ref: <code>4.0 / 5.0 / 15.0</code>).</td></tr>
+            <tr><td><code>dt18</code> cancel limit</td><td>editor label</td><td>Hit after cancel frame limit</td><td><code>20</code> in FL27 vs <code>15</code> in PES 2019.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 09 -->
+    <section id="s9" data-tags="data dribble physics">
+      <h2><span class="sec-num">09</span> PES 2019 vs FL27 Engine Comparison <span class="badge b-static">Emulated</span></h2>
+      <p class="sec-lead">Direct isolated x64 execution comparing PES 2019 (<code>2D0BB795B670</code>) and FL27 (<code>ef263e8533d7</code>) on identical synthetic inputs.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Routine / Data</th><th>PES 2019 RVA</th><th>FL27 RVA</th><th class="num">Test Cases</th><th>Comparison Result</th></tr></thead>
+          <tbody>
+            <tr><td>Relative heading → 18 nonuniform bins</td><td class="mono">0x5A6FB10</td><td class="mono">0x6EB100</td><td class="num">1,441</td><td><strong>0 differences</strong> (−180° to +180°, 0.25° step)</td></tr>
+            <tr><td>Nearest direction (22.5° grid, all allowed)</td><td class="mono">0x5A432B0</td><td class="mono">0x6DE990</td><td class="num">1,441</td><td><strong>0 differences</strong> (identical fallback logic)</td></tr>
+            <tr><td>Strength scalar → 3 buckets (<code>.55 / .71</code>)</td><td class="mono">0x5E5AEA5</td><td class="mono">0x7A4DCE</td><td class="num">1,001</td><td><strong>0 differences</strong> (0.000 to 1.000, 0.001 step)</td></tr>
+            <tr><td>Reception scalar classifier</td><td class="mono">0x6008D90</td><td class="mono">0x84BCA0</td><td class="num">12,004</td><td><strong>0 differences</strong> after ID shift (0–5 vs 1–6)</td></tr>
+            <tr><td><strong>Movement divisor ordering</strong></td><td class="mono">0x5E5AE95</td><td class="mono">0x7A4E50 → 0x7B4A60</td><td class="num">45</td><td><strong>30 / 45 indexed samples differ</strong>. PES 19 divides <em>before</em> bucketing; FL27 buckets <em>first</em>. At equal attr 60, aux=1, mid range, 18t span: index <code>18</code> (PES 19) vs <code>19</code> (FL27); high range: <code>18</code> in both.</td></tr>
+            <tr><td>Position-sample lookup after division</td><td class="mono">0x5E5AF82</td><td class="mono">0x7A4F36</td><td class="num">—</td><td>Higher index reads farther along the sequence (not proven extra input latency).</td></tr>
+            <tr><td>Signed rotation angle &amp; clip markers</td><td>—</td><td>—</td><td class="num">94 clips</td><td><strong>94 / 94 agree</strong> within 0.001 across 6 motion values.</td></tr>
+            <tr><td>Base <code>CancelData.bin</code> thresholds</td><td>—</td><td>—</td><td class="num">83 clips</td><td><strong>83 / 83 agree</strong> between PES 2019 and base FL27 (key −2).</td></tr>
+            <tr><td>Run-to-dash / Stop-to-dash angles</td><td><code>180° / 180°</code></td><td><code>67.5° / 67.5°</code></td><td class="num">—</td><td><code>45°</code> ordinary dash angle in both games.</td></tr>
+            <tr><td>Pad action button mapping</td><td>R2 side dribble</td><td>Unresolved L2</td><td class="num">—</td><td>PES 2019 pad table differentiates normal vs side dribbling via action button.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout amber">
+        <strong>Key takeaway from observed gameplay:</strong> Base heading quantization, strength bucketing, and trap scalar classification are byte-functionally identical between PES 2019 and FL27. The concrete engine differences found are: (1) movement-divisor call ordering (<code>30/45</code> index delta), (2) sprint-entry dash angle gates (<code>180°</code> vs <code>67.5°</code>), and (3) cancel frame limit (<code>15</code> vs <code>20</code>).
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section id="s10" data-tags="core physics ai dribble data">
+      <h2><span class="sec-num">10</span> Unresolved Engine Details &amp; Evidence Boundaries <span class="badge b-amber">Open</span></h2>
+      <p class="sec-lead">Items observed statically or partially that are not yet conclusively established at runtime.</p>
+      <ul>
+        <li><strong>Internal ball physics substeps:</strong> Observed frame-to-frame output is <code>53.94 Hz</code>, but whether the solver runs internal collision substeps or is decoupled from presentation ticks is unverified.</li>
+        <li><strong><code>ThinkUnitPassForward</code> bypass fields (<code>+0x178</code>, <code>+0x17C</code>):</strong> Their exact semantic meanings inside <code>0x63E010</code> / <code>0x63E270</code> → <code>0x699710</code> / <code>0x699820</code> remain unnamed.</li>
+        <li><strong><code>AnalyzeInfo + 0x22E4C</code> producer units:</strong> Layout and <code>0x45DB36–0x45DBA1</code> support a distance-sorted proximity table, but the exact criteria choosing threshold <code>1.5</code> vs <code>5.0</code> vs <code>8.0</code> are not fully mapped.</li>
+        <li><strong><code>BallInfo + 0x2948</code> vs kick subtypes:</strong> Solver <code>0x86B690</code> handles T1/T3 operands, but exact kick subtype routing and contact transfer are unverified.</li>
+        <li><strong>Candidate-list availability mask during live play:</strong> Both PES 2019 and FL27 fall back to the 22.5° grid when a bin candidate is unavailable, but the live per-clip/per-foot availability list has not been dumped.</li>
+        <li><strong>Exact reception commitment tick:</strong> Real receptions with ≥30° late stick changes show <code>71.0°</code> median exit error (vs <code>18.1°</code> when stick moves ≤15°), showing stale direction selection, but the exact tick where the engine locks the chosen clip is unverified.</li>
+        <li><strong><code>dribble.o</code> serialized reader for <code>+0x54 / +0x58</code>:</strong> Named loader <code>0x1E60CE0</code> confirms in-memory offsets <code>+0x34..0x3C</code>, but the binary file reader mapping <code>+0x54 / +0x58</code> is unconfirmed.</li>
+        <li><strong>Manual / side-dribble trigger (L2):</strong> Present in PES 2019's pad table (labelled R2), not yet measured live in FL27.</li>
+        <li><strong>Partial-input acceleration:</strong> Native dribble behavior during sustained <code>30–80%</code> stick holds lacks sufficient controlled samples (no body-relative quantization exclusion yet).</li>
+      </ul>
+    </section>
+
+    <div class="footer">
+      <code>FL_2027.exe</code> (ef263e8533d7) Game-Side Technical Reference · Pure engine &amp; data specification · Print-friendly self-contained HTML
+    </div>
+  </main>
+</div>
+
+<script>
+(function() {
+  const search = document.getElementById('search');
+  const sections = Array.from(document.querySelectorAll('main section'));
+  const pills = Array.from(document.querySelectorAll('.pill'));
+  const navLinks = Array.from(document.querySelectorAll('nav a'));
+  let activeTag = 'all';
+
+  function applyFilter() {
+    const q = (search.value || '').trim().toLowerCase();
+    sections.forEach(sec => {
+      const tags = (sec.dataset.tags || '').split(/\s+/);
+      const tagOk = activeTag === 'all' || tags.includes(activeTag);
+      const textOk = !q || sec.textContent.toLowerCase().includes(q);
+      sec.classList.toggle('hidden', !(tagOk && textOk));
+    });
+  }
+
+  search.addEventListener('input', applyFilter);
+  pills.forEach(p => {
+    p.addEventListener('click', () => {
+      pills.forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      activeTag = p.dataset.tag;
+      applyFilter();
+    });
+  });
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = '#' + e.target.id;
+        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === id));
+      }
+    });
+  }, { rootMargin: '-20% 0px -65% 0px' });
+  sections.forEach(s => observer.observe(s));
+})();
+</script>
+</body>
+</html>
