@@ -21,7 +21,11 @@ Sider Lua modules, tools, and technical docs for PES / SP Football Life gameplay
 | `FoxLocomotion_Fluidity.lua` + `fox_locomotion.txt` | v2.0 (parked) | Legacy standalone float patches + blend hook (`ps2_anim_select=0` in live txt) | Parked / commented out in live `sider.ini` (cubic+quintic blend moved into `FL27_AnalogCarry.lua 0.3.2`) |
 
 ## LiveCPK Animation Mod (`SiderAddons/livecpk/root/`)
-16 animation files (`29.78 MB` total): 10 body MTARs (`FoxAnim/Body/body_anime_file0..9.mtar`), `AnimeTable/bin/` (`Animetable.bin`, `Parametricblendtable.bin`, `Slidedribble.bin`), and `Mbinfo/bin/` (`Animation.bin`, `CancelData.bin`, `DemoConnectData.bin`). Enable in `sider.ini` with `cpk.root = ".\livecpk\root"`.
+16 animation files (`29.78 MB` total): 10 body MTARs (`FoxAnim/Body/body_anime_file0..9.mtar`), `AnimeTable/bin/`, and `Mbinfo/bin/`. Enable in `sider.ini` with `cpk.root = ".\livecpk\root"`.
+
+Current SHA-256 prefixes (supersede the older 19 Dec hashes in `docs/technical_documentation.md`):
+- `Animation.bin`: `BBE78A3F80B4` · `CancelData.bin`: `8C5587D0522E` · `DemoConnectData.bin`: `0B70EA25ECCD`
+- `Animetable.bin`: `0B3F9036A052` · `Parametricblendtable.bin`: `2EE7CA917FD3` · `Slidedribble.bin`: `024994AC91BF`
 
 ## Tools (`tools/FHE_Edit_Tactics_Sync/`)
 Python source (GUI + CLI) to sync real-world tactics into any PES 2021 / FL `EDIT00000000` using the public ESPN Soccer API and export matching `teams.txt` / `presets.txt`.
@@ -29,9 +33,8 @@ Python source (GUI + CLI) to sync real-world tactics into any PES 2021 / FL `EDI
 
 ## Documentation (`docs/`)
 - `FL27_Engine_Technical_Reference.html` — pure game-side `FL_2027.exe` engine & data reference (RVAs, runtime structs, ball/trap/AI/dribble pipelines, PES 2019 parity; no mod internals)
-- `FHE_3.5_Technical_Breakdown.html` — interactive technical reference (SVG architecture diagram, searchable RVA/vtable table, formulas, open audit findings)
-- `FHE_3.5_Technical_Breakdown.pdf` — print-styled A4 PDF export
-- `technical_documentation.md` / `.txt` — full manifest, SHA-256 hashes, and plain-text OP notes
+- `FHE_3.5_Technical_Breakdown.html` / `.pdf` — *archived 19 Dec FHE 3.5 snapshot* (SVG architecture diagram, searchable RVA/vtable table, formulas, open audit findings)
+- `technical_documentation.md` / `.txt` — *archived 19 Dec FHE 3.5 snapshot* (hashes predate current `3.7.1`, `Analog Carry 0.3.2`, and uploaded LiveCPK files)
 
 ## Excluded From Git
 - `save/EDIT00000000`, `FL_key.bin`, `decrypter21.exe`, `.bak-*`, build caches, and compiled `.exe`/`.zip` files.
@@ -39,4 +42,4 @@ Python source (GUI + CLI) to sync real-world tactics into any PES 2021 / FL `EDI
 ## Known Open Items
 - 3 telemetry vtable checks in `FreeHeartEngine_Organic.lua` (`H.observe` / `H.fluid`, lines 2265 / 2386 / 2387) are still hardcoded to FL27 RVAs (`0x259B150`, `0x259AFB0`, `0x259D590`).
 - Per-player stamina offset (`STAMINA_OFF`) in `FL27_ParallelMark.lua` is still `nil` pending a live read-only match probe.
-- Do not run Bjama82's `FL27_Dynamic_Tactics.lua` / `FL27_Dynamic_Mentality.lua` alongside FHE 3.5 (same offsets).
+- Do not run Bjama82's `FL27_Dynamic_Tactics.lua` / `FL27_Dynamic_Mentality.lua` alongside FHE `3.5+` / `3.7.1` (same offsets).
