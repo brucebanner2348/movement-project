@@ -1,0 +1,87 @@
+{
+  "load_order": [
+    "FoxEngine_PrecisionUnlocker.lua",
+    "FreeHeartEngine_Organic.lua",
+    "FL27_DfLineCap.lua",
+    "FL27_KickoffRoutine.lua",
+    "FL27_ParallelMark_0.5.0-test.lua",
+    "FL27_AnalogCarry.lua",
+    "FL27_CPUCarryLab.lua",
+    "FL27_PassLab.lua",
+    "FL27_MatchRecorder.lua"
+  ],
+  "files": [
+    {
+      "order": 1,
+      "file": "FoxEngine_PrecisionUnlocker.lua",
+      "module": "FoxEngine_PrecisionUnlocker.lua",
+      "sha256": "59ce7ed964fdce8799d7c0b7008486d1ef750802c236370508588c4f6d59e1b4"
+    },
+    {
+      "order": 2,
+      "file": "FreeHeartEngine_Organic.lua",
+      "module": "FreeHeartEngine_Organic.lua",
+      "sha256": "a9aa120d42c733a5b1aae0a7983dfe00f879a31526c24b7984f90739f448fc55"
+    },
+    {
+      "order": 2,
+      "file": "FreeHeartEngine/presets.txt",
+      "module": "FreeHeartEngine_Organic.lua",
+      "sha256": "24d43eac8ad06bbd331728ee7be4c581555898e165a26015183f38a65999216f"
+    },
+    {
+      "order": 2,
+      "file": "FreeHeartEngine/teams.txt",
+      "module": "FreeHeartEngine_Organic.lua",
+      "sha256": "110e7768a35c6712fcb428371a4692cb6aba533b6f401352079cd6c6e4ed9630"
+    },
+    {
+      "order": 3,
+      "file": "FL27_DfLineCap.lua",
+      "module": "FL27_DfLineCap.lua",
+      "sha256": "6fe5f14bf733a62c52f6d528d7e25f1e8bd459fb2efa7d5e268843a4374b6990"
+    },
+    {
+      "order": 4,
+      "file": "FL27_KickoffRoutine.lua",
+      "module": "FL27_KickoffRoutine.lua",
+      "sha256": "e0b114296af96a8adb63b5d70ec4f6ca1babeb5b77f5232e1bd934409ac01aea"
+    },
+    {
+      "order": 4,
+      "file": "FL27_KickoffRoutine_teams.txt",
+      "module": "FL27_KickoffRoutine.lua",
+      "sha256": "56fb6673b6e4792dc9b95fe43525795745ae48c5ff560c76314f2966cfc1ece0"
+    },
+    {
+      "order": 5,
+      "file": "FL27_ParallelMark_0.5.0-test.lua",
+      "module": "FL27_ParallelMark_0.5.0-test.lua",
+      "sha256": "36409d63755f0d6ca6ce64ba9eee07ddad7c683d0b9252b6dadc50a0a1dd5a6a"
+    },
+    {
+      "order": 6,
+      "file": "FL27_AnalogCarry.lua",
+      "module": "FL27_AnalogCarry.lua",
+      "sha256": "712f7edf3bd0b14c4efc30c4495d542d3edba8e5213ae98cad3457c37f804b18"
+    },
+    {
+      "order": 7,
+      "file": "FL27_CPUCarryLab.lua",
+      "module": "FL27_CPUCarryLab.lua",
+      "sha256": "652d0bf49d551e2e511f61e5f637b3d127bf015ad4c0bab7c981c2bfae188faf"
+    },
+    {
+      "order": 8,
+      "file": "FL27_PassLab.lua",
+      "module": "FL27_PassLab.lua",
+      "sha256": "c725537ce86c771eb86670cc2e59d3299706a90ef61e2656211e3e549fa2effd"
+    },
+    {
+      "order": 9,
+      "file": "FL27_MatchRecorder.lua",
+      "module": "FL27_MatchRecorder.lua",
+      "sha256": "8913411aa0a7fbee76409bd725adb333841cf59c58dca9f38b354f72834c3050"
+    }
+  ]
+}

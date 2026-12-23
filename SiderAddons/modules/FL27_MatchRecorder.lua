@@ -1,7 +1,7 @@
 -- FL27 EF263E8533D7. Standalone Sider recorder. No game writes.
-local M={version="1.0"}
+local M={version="1.1"}
 -- Edit these switches to change capture. Any track can be disabled.
-local cfg={enabled=true, stride=6, stop_minute=0, positions=true, ball=true,
+local cfg={enabled=true, stride=6, stoppage_stride=2, stop_minute=0, positions=true, ball=true,
            roles=true, tactics=true, flush_rows=10, limit_matches=100}
 local ffi=_G.ffi or ffi
 local guard=_G.pcall or function(f,...) return true,f(...) end
@@ -125,6 +125,11 @@ track(cfg.positions,pcols,function(f,row)
         end
     end
 end)
+-- Preserve existing column offsets. State 1 is the previous open-play filter.
+-- Other states can include replays and transitions as well as restarts.
+add(cols,"play_state")
+add(cols,"sample_frame")
+local frame=0
 local function finish(why)
     if not session then return end
     local s=session
@@ -161,11 +166,16 @@ local function sample(ctx)
     local m=ptr(base+0x36f3dc8)
     if not valid(m) then return end
     local mi=body(m,0x258,0x25969b8,8)
-    if not mi or num(mi+0x116c)~=1 then return end
+    if not mi then return end
+    local state=num(mi+0x116c)
+    if state==nil then return end
+    frame=frame+1
     local tick=num(mi+0x1198)
     if not tick or tick<1 then return end
     if session and (session.mi~=mi or session.m~=m or session.home~=ctx.home_team or session.away~=ctx.away_team) then finish("changed") end
-    if session and session.last==tick then return end
+    local frozen=session and session.last==tick and state==session.state
+    if frozen and (state==1 or frame-session.probe<cfg.stoppage_stride) then return end
+    if frozen then session.probe=frame end
     local st=match.stats()
     if not st or not st.period or st.period<1 or st.period>4 or not st.clock_minutes then return end
     if cfg.stop_minute>0 and st.clock_minutes>=cfg.stop_minute then finish("limit") return end
@@ -180,25 +190,31 @@ local function sample(ctx)
     if cfg.tactics then
         for i=0,1 do
             local t=f[i]
-            t.target=target(f,i)
+            if state==1 then t.target=target(f,i) end
             add(sig,t.level) add(sig,t.plan) add(sig,t.target)
         end
     end
     local key=table.concat(sig,":")
-    local regular=not s.due or tick>=s.due or st.period~=s.period
+    local regular=not s.due or tick>=s.due or st.period~=s.period or state~=s.state or frozen
     if not regular and key==s.key then return end
     local a,b=f[0].dir,f[1].dir
     local sign=(a==1 and b==255 and 1) or (a==255 and b==1 and -1) or ""
     local row={st.period,st.clock_minutes,st.clock_seconds or -1,tick,f.home,f.away,st.home_score or -1,
         st.away_score or -1,sign,ctx.fhe_coach37 and 1 or 0,regular and 1 or 0}
     for _,fn in ipairs(tracks) do fn(f,row) end
+    add(row,state)
+    local snapshot
+    if state~=1 then snapshot=table.concat(row,",") end
+    add(row,frame)
     if #row~=#cols then finish("schema") dead=true return end
-    if tick~=num(mi+0x1198) or num(mi+0x116c)~=1 or m~=ptr(base+0x36f3dc8) or
+    if tick~=num(mi+0x1198) or num(mi+0x116c)~=state or m~=ptr(base+0x36f3dc8) or
        (cfg.positions and f.count==0) then s.missed=s.missed+1 return end
+    if frozen and snapshot==s.snapshot then return end
     if not s.file:write(table.concat(row,",").."\n") then finish("disk") dead=true return end
     if cfg.positions and f.count<22 then s.partial=s.partial+1 end
     s.rows,s.last,s.key,s.period=s.rows+1,tick,key,st.period
-    if regular then s.due=tick+cfg.stride end
+    s.state,s.probe,s.snapshot=state,frame,snapshot
+    if regular then s.due=tick+(state==1 and cfg.stride or cfg.stoppage_stride) end
     if s.rows==1 or s.rows%cfg.flush_rows==0 or not regular then s.file:flush() end
 end
 function M.display_frame(ctx)
@@ -238,6 +254,6 @@ function M.init(ctx)
     ctx.register("set_teams",M.set_teams)
     ctx.register("display_frame",M.display_frame)
     ctx.register("overlay_on",M.overlay_on)
-    log("Match Recorder 1.0 ready")
+    log("Match Recorder 1.1 ready (including stoppages)")
 end
 return M

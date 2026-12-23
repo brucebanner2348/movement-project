@@ -1,0 +1,15 @@
+{
+  "modules": {
+    "FoxEngine_PrecisionUnlocker.lua": [],
+    "FreeHeartEngine_Organic.lua": ["FreeHeartEngine/presets.txt", "FreeHeartEngine/teams.txt"],
+    "FL27_DfLineCap.lua": [],
+    "FL27_KickoffRoutine.lua": ["FL27_KickoffRoutine_teams.txt"],
+    "FL27_ParallelMark_0.5.0-test.lua": [],
+    "FL27_AnalogCarry.lua": [],
+    "FL27_CPUCarryLab.lua": [],
+    "FL27_PassLab.lua": [],
+    "FL27_MatchRecorder.lua": []
+  },
+  "standard_folders": ["lib", "switcher", "common"],
+  "standard_modules": ["camera.lua", "matchset.lua", "nets.lua"]
+}

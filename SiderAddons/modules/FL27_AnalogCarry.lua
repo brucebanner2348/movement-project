@@ -1,5 +1,5 @@
--- FL27 Analog Carry 0.3.2 (with Blend Curve). Original game code remains on disk.
-local M={version="0.3.2"}
+-- FL27 Analog Carry 0.3.3 (with Blend Curve). Original game code remains on disk.
+local M={version="0.3.3"}
 local ffi=_G.ffi or ffi
 local has_real_pcall=_G.pcall~=nil
 local pcall=_G.pcall or function(f,...)return true,f(...)end
@@ -139,6 +139,7 @@ local function read_input()
 end
 local low,launch,oldangle,hold,bursts,brakes
 bursts,brakes=0,0
+local reception=true -- T isolates the two directional first-touch queries
 local owned,previousAngle,grace
 local seenP,seenT=0,0
 local function clear_requests()
@@ -175,7 +176,7 @@ local function update(ctx)
     prev=t
     previousAngle=tilt>=0.32 and angle or nil
     -- Only the selected human can submit a reception target. Never edit the ball.
-    if friendly and previousAngle and stable and (not possess or t<grace) then
+    if reception and friendly and previousAngle and stable and (not possess or t<grace) then
         memory.write(data+224,u32_b(id)..f32_b(angle))
         memory.write(data+260,u32_b(2))
         memory.write(data+288,u32_b(2))
@@ -231,6 +232,14 @@ function M.display_frame(ctx)
     end
 end
 function M.key_down(ctx,k)
+    if k==0x54 then
+        reception=not reception
+        -- Clear only the two pending reception packets, even between updates.
+        memory.write(data+260,u32_b(0))
+        memory.write(data+288,u32_b(0))
+        memory.write(data+224,u32_b(255))
+        return true
+    end
     if k==0x41 then enabled=not enabled release() return true end
     if k==0x42 and blend_data then
         blend_enabled=not blend_enabled
@@ -241,7 +250,7 @@ end
 function M.overlay_on(ctx)
     local status=xi.XInputGetState(0,pad)==0 and "Pad 1" or "Pad 1 disconnected"
     local bs=blend_site and (blend_enabled and "ON" or "OFF") or "N/A"
-    return string.format("Analog Carry 0.3.2 | A %s | B Blend %s | %s | samples %d | pace %d | turns %d | pred %d touch %d | push %d rel %d | C:%d Q:%d",enabled and "ON" or "OFF",bs,status,r_u32(data+40),r_u32(data+44),r_u32(data+48),r_u32(data+232),r_u32(data+236),bursts,brakes,blend_data and r_u32(blend_data+16) or 0,blend_data and r_u32(blend_data+20) or 0)
+    return string.format("Analog Carry 0.3.3 | A %s | B Blend %s | T receive %s | %s | samples %d | pace %d | turns %d | pred %d touch %d | push %d rel %d | C:%d Q:%d",enabled and "ON" or "OFF",bs,reception and "ON" or "OFF",status,r_u32(data+40),r_u32(data+44),r_u32(data+48),r_u32(data+232),r_u32(data+236),bursts,brakes,blend_data and r_u32(blend_data+16) or 0,blend_data and r_u32(blend_data+20) or 0)
 end
 function M.init(ctx)
     if get_base()~=0x140000000 then log("Analog Carry inactive: signature") return end
@@ -296,6 +305,6 @@ function M.init(ctx)
     ctx.register("display_frame",M.display_frame)
     ctx.register("overlay_on",M.overlay_on)
     ctx.register("key_down",M.key_down)
-    log(string.format("Analog Carry 0.3.2 active | XInput 0 | Blend %s",blend_site and "ON (cubic+quintic)" or "inactive"))
+    log(string.format("Analog Carry 0.3.3 active | XInput 0 | Blend %s",blend_site and "ON (cubic+quintic)" or "inactive"))
 end
 return M

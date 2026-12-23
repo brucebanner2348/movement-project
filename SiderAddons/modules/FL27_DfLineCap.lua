@@ -1,17 +1,17 @@
--- FL27_DfLineCap.lua v0.3-test - Guarded, toggleable DF target line cap test (FL27 & Steam PES 2021)
+-- FL27_DfLineCap.lua v0.4-test - Guarded, toggleable DF target line cap test (FL27 & Steam PES 2021)
 -- Staged standalone Sider module (does NOT modify FL_2027.exe / PES2021.exe, dt18, or FHE 3.5).
 -- Hooks BOTH CalcDfTargetLineX upper-clamp sites via dedicated RWX codecaves:
 --   Site A: FL27 +0x5FA446 / Steam +0x5FA886 (19B, writes TeamData+0x7B14)
 --           Stock clamps xmm6 <= 0.0f.  Cave A clamps xmm6 <= (0.0 + delta).
 --   Site B: FL27 +0x5FBBCA / Steam +0x5FC00A (17B, writes TeamData+0x7B50)
 --           Stock clamps xmm2 <= 2.0f.  Cave B clamps xmm2 <= (2.0 + delta).
--- Default delta = 0.0m (exact stock behavior). Zero shared .rdata edits.
+-- FL27 starts at +8m. Steam retains stock. Zero shared .rdata edits.
 --
 -- Controls (no conflict with FHE [4-0] or Fluidity [F5-F9]):
 --   [F10] Cycle delta: 0.0 (stock) -> 4.0 -> 6.0 -> 8.0 -> 10.0 -> 12.0 -> 0.0
 --   [F11] Toggle hooks: restore exact original 19B + 17B / re-apply both codecaves
 
-local M = { version = "0.3.1-test" }
+local M = { version = "0.4-test" }
 
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
@@ -403,6 +403,7 @@ function M.init(ctx)
         logf("Unsupported EXE (%s); no hooks applied.", tostring(ctx and ctx.exe_name))
         return
     end
+    if env=="fl27" then state.delta_idx=4 end -- allow settled CB support past halfway
     ctx.register("key_down", M.key_down)
     ctx.register("overlay_on", M.overlay_on)
     M.apply()

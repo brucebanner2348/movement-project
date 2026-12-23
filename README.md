@@ -9,16 +9,26 @@ Sider Lua modules, tools, and technical docs for PES / SP Football Life gameplay
 
 ## Modules (`SiderAddons/modules/`)
 
-| Module | Version | Scope | Status |
-|---|---|---|---|
-| `FreeHeartEngine_Organic.lua` | `3.7.1-test` (`111F52E6ECFB`) | CPU mentality (`M0–M4`), preset switching (`P1 ↔ P3`), 8 dynamic `CpuLevel` rows, Legend AI fixes, `ThinkUnitShoot` (6/6 exact stock operands), duel neutralizer, 4 forward-pass thresholds, coach-both opt-in (`[C]`), transient-skip lease hold, symmetric loose-ball hold (`<90t`), `108t` dwell, `agg_press` `gap ≤ 0` gate, Adaptive `216t` hold | Live verified on FL27 (`match-00003.csv`: 29/29 targets & 16/16 presets confirmed, 0 held losses, 0 same-target reissues, 0 short targets); Steam static only |
-| `FL27_AnalogCarry.lua` | `0.3.2` (`BA14B37E88E0`) | 3-site carry/prediction/reception module (XInput 0, `0x7B39DB` / `0x7B4B72` / `0x84EAE0`) + integrated `0x1AEEE05` blend-curve hook (**cubic** on 5 dribble/movement callers, **quintic** elsewhere; live **`[B]`** toggle, **`[A]`** carry toggle). Confirmed working better with LiveCPK tweaks | Live verified on FL27 (`blend C:28455 Q:1574`, zero errors) |
-| `FL27_MatchRecorder.lua` | `1.0` (`3A1E68C17147`) | Read-only CSV match telemetry recorder (`ReadProcessMemory`, stride 6 + tactical transitions, optional FHE 3.7+ target slot reader) | Live verified on FL27 (`match-00001..00003.csv`, 0 missing XY) |
-| `FoxEngine_PrecisionUnlocker.lua` | v2.2 (`59CE7ED964FD`) | Camera node lock & command polling unthrottle (66 old display-only float format patches removed) | Live verified on FL27 |
-| `FL27_DfLineCap.lua` | v0.3-test (`893006A094A0`) | Dual-hook halfway-line clamp adjustment (`0.0m` + `2.0m`). `[F10]` cycle delta, `[F11]` hook/stock rollback | Hooked on FL27; Steam static only |
-| `FL27_KickoffRoutine.lua` + `FL27_KickoffRoutine_teams.txt` | v0.3-test (`54D536189470`) | Optional CPU-only corner-flag kickoff routine (5 default teams: PSG, Lyon, France, Morocco, USA). `[Ins]` on/off, `[Del]` rollback, `[Home]` reload, `[End]` power | v0.1 fired live on FL27; v0.3 Steam static only |
-| `FL27_ParallelMark.lua` | `0.2` (`E024ADE72021`) | Bounded defending-only parallel marking & wide-cover prototype | Disabled in live `sider.ini` — needs work later |
-| `FoxLocomotion_Fluidity.lua` + `fox_locomotion.txt` | v2.0 (parked) | Legacy standalone float patches + blend hook (`ps2_anim_select=0` in live txt) | Parked / commented out in live `sider.ini` (cubic+quintic blend moved into `FL27_AnalogCarry.lua 0.3.2`) |
+Active modules, in load order. None were live-match tested during the 23 Dec 2026 synchronisation; it was static analysis only.
+
+| # | Module | Version | What it does | Live evidence on record |
+|---|---|---|---|---|
+| 1 | `FoxEngine_PrecisionUnlocker.lua` | 2.2 | Three camera/command polling branch patches | Recorded for this file |
+| 2 | `FreeHeartEngine_Organic.lua` | 3.7.3-test | CPU mentality, presets, AI fixes, CPU receiver screen | 3.7.1 only |
+| 3 | `FL27_DfLineCap.lua` | 0.4-test | Raises the DF line clamp (FL27 default +8 m) | Hook recorded for an earlier version |
+| 4 | `FL27_KickoffRoutine.lua` | 0.3.3-test | CPU corner-flag kickoff for listed teams | 0.1 only |
+| 5 | `FL27_ParallelMark_0.5.0-test.lua` | **0.5.0-test, EXPERIMENTAL** | Off-ball target shaping and conditional marking | None |
+| 6 | `FL27_AnalogCarry.lua` | 0.3.3 | Analog carry pace, first touch, blend curve | 0.3.2 only |
+| 7 | `FL27_CPUCarryLab.lua` | 0.1.1 | CPU body fake / burst requests (lab) | None |
+| 8 | `FL27_PassLab.lua` | 0.1 | Ground-pass aim and power comparison (lab) | None |
+| 9 | `FL27_MatchRecorder.lua` | 1.1 | CSV telemetry, no game writes | 1.0 only |
+
+Inactive, retained for history: `FL27_ParallelMark.lua` (0.2) and `FoxLocomotion_Fluidity.lua` + `fox_locomotion.txt`.
+
+- [Module reference](docs/modules.md)
+- [Installation, rollback and future synchronisation](docs/installation.md)
+- [Validation report](docs/validation.md)
+- [Changelog](CHANGELOG.md)
 
 ## LiveCPK Animation Mod (`SiderAddons/livecpk/root/`)
 16 animation files (`29.78 MB` total): 10 body MTARs (`FoxAnim/Body/body_anime_file0..9.mtar`), `AnimeTable/bin/`, and `Mbinfo/bin/`. Enable in `sider.ini` with `cpk.root = ".\livecpk\root"`.
@@ -40,6 +50,6 @@ Python source (GUI + CLI) to sync real-world tactics into any PES 2021 / FL `EDI
 - `save/EDIT00000000`, `FL_key.bin`, `decrypter21.exe`, `.bak-*`, build caches, and compiled `.exe`/`.zip` files.
 
 ## Known Open Items
-- 3 telemetry vtable checks in `FreeHeartEngine_Organic.lua` (`H.observe` / `H.fluid`, lines 2265 / 2386 / 2387) are still hardcoded to FL27 RVAs (`0x259B150`, `0x259AFB0`, `0x259D590`).
-- Per-player stamina offset (`STAMINA_OFF`) in `FL27_ParallelMark.lua` is still `nil` pending a live read-only match probe.
-- Do not run Bjama82's `FL27_Dynamic_Tactics.lua` / `FL27_Dynamic_Mentality.lua` alongside FHE `3.5+` / `3.7.1` (same offsets).
+- FHE telemetry vtable checks (`H.observe` / `H.fluid`) were previously noted as hardcoded to FL27 RVAs; not re-audited.
+- `STAMINA_OFF` in the ParallelMark legacy path is still `nil`.
+- Do not run `FL27_CB_ManMarking_Observer.lua` with ParallelMark, or Bjama82's Dynamic Tactics / Mentality with FHE without checking offsets.
