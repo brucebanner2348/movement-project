@@ -4,6 +4,8 @@ Sider Lua modules, tools, and technical docs for PES / SP Football Life gameplay
 
 - **Currently supported:** SP Football Life 2027 (`FL_2027.exe`) and Steam PES 2021 (`1.07.01` / `1.07.02`).
 - **Planned:** PES 2017 and PES 2019 versions.
+- ## YouTube Gameplay videos and mod updates: [Watch on YouTube](https://www.youtube.com/channel/UC4rm8b_NxoWLgds1Mt7EBFw)
+
 
 > **Honest status note:** All Steam PES 2021 offsets are statically verified against `PES2021.exe` — Steam runtime testing has not yet been performed. Experimental modules are marked `-test`.
 
