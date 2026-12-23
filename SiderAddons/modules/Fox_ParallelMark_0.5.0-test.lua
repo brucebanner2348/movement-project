@@ -91,7 +91,7 @@ local state = {
 }
 
 local function logf(fmt, ...)
-    if log then log("[FL27-ParallelMark] " .. string.format(fmt, ...)) end
+    if log then log("[Fox-ParallelMark] " .. string.format(fmt, ...)) end
 end
 
 local function clamp(v, lo, hi)
@@ -1564,7 +1564,7 @@ function P.init(ctx)
         pcall(poll_dt18_pm)
         note=on and "Waiting for play" or "Paused"
     end
-    ctx._fl27_ParallelMark_handlers=P
+    ctx._fox_ParallelMark_handlers=P
     ctx.register("set_teams",P.set_teams)
     ctx.register("context_reset",P.set_teams)
     apply()

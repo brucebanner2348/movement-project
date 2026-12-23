@@ -17,13 +17,13 @@ Active modules, in load order. None were live-match tested during the 23 Dec 202
 |---|---|---|---|---|
 | 1 | `FoxEngine_PrecisionUnlocker.lua` | 2.2 | Three camera/command polling branch patches | Recorded for this file |
 | 2 | `FreeHeartEngine_Organic.lua` | 3.7.3-test | CPU mentality, presets, AI fixes, CPU receiver screen | 3.7.1 only |
-| 3 | `FL27_DfLineCap.lua` | 0.4-test | Raises the DF line clamp (FL27 default +8 m) | Hook recorded for an earlier version |
-| 4 | `FL27_KickoffRoutine.lua` | 0.3.3-test | CPU corner-flag kickoff for listed teams | 0.1 only |
-| 5 | `FL27_ParallelMark_0.5.0-test.lua` | **0.5.0-test, EXPERIMENTAL** | Off-ball target shaping and conditional marking | None |
-| 6 | `FL27_AnalogCarry.lua` | 0.3.3 | Analog carry pace, first touch, blend curve | 0.3.2 only |
-| 7 | `FL27_CPUCarryLab.lua` | 0.1.1 | CPU body fake / burst requests (lab) | None |
-| 8 | `FL27_PassLab.lua` | 0.1 | Ground-pass aim and power comparison (lab) | None |
-| 9 | `FL27_MatchRecorder.lua` | 1.1 | CSV telemetry, no game writes | 1.0 only |
+| 3 | `Fox_DfLineCap.lua` | 0.4-test | Raises the DF line clamp (FL27 default +8 m) | Hook recorded for an earlier version |
+| 4 | `Fox_KickoffRoutine.lua` | 0.3.3-test | CPU corner-flag kickoff for listed teams | 0.1 only |
+| 5 | `Fox_ParallelMark_0.5.0-test.lua` | **0.5.0-test, EXPERIMENTAL** | Off-ball target shaping and conditional marking | None |
+| 6 | `Fox_AnalogCarry.lua` | 0.3.3 | Analog carry pace, first touch, blend curve | 0.3.2 only |
+| 7 | `Fox_CPUCarryLab.lua` | 0.1.1 | CPU body fake / burst requests (lab) | None |
+| 8 | `Fox_PassLab.lua` | 0.1 | Ground-pass aim and power comparison (lab) | None |
+| 9 | `Fox_MatchRecorder.lua` | 1.1 | CSV telemetry, no game writes | 1.0 only |
 
 Inactive, retained for history: `FL27_ParallelMark.lua` (0.2) and `FoxLocomotion_Fluidity.lua` + `fox_locomotion.txt`.
 

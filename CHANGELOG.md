@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24: renamed module prefix `FL27_` → `Fox_`
+- Renamed all active prefixed modules & config (`FL27_*` → `Fox_*`) to avoid filename collisions with other FL27 mods: `Fox_AnalogCarry.lua`, `Fox_CPUCarryLab.lua`, `Fox_DefenderGear.lua`, `Fox_DfLineCap.lua`, `Fox_KickoffRoutine.lua`, `Fox_KickoffRoutine_teams.txt`, `Fox_MatchRecorder.lua`, `Fox_ParallelMark_0.5.0-test.lua`, `Fox_PassLab.lua`.
+- Updated `sider.ini`, `FL27_KickoffRoutine`'s teams-file lookup (`Fox_KickoffRoutine_teams.txt`), Sider context keys (`_fox_*_handlers`), log prefixes (`[Fox-*]`), `tools/sync/manifest.json`, and active docs.
+
 ## 2026-12-24: defender gear, cover-shadow pressing, Steam 1.07.02 dual-build, mentality fluid fix, CPU HoldScan
 - Added `FL27_DefenderGear.lua` 0.1.0 (disjoint post-cookie hook at `0x957608` / Steam `0x957CA8`, strict 1→2→3→4→3→2→1 step transitions, `F7` preset, `F8` toggle; fixed `pz=nil` multi-return `and` bug).
 - `FreeHeartEngine_Organic.lua`: auto-switches to `universal` mode on non-FL27 builds with verified Steam 1.07.02 `install35`/receiver hooks; `H.fluid()` retains last live mentality across loose balls/flips (incl. `1↔2`, no 90t timeout) and holds `base` in midfield (`f.zone == 0`) instead of hardcoded neutral `M2`.

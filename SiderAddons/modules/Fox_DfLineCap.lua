@@ -1,4 +1,4 @@
--- FL27_DfLineCap.lua v0.4-test - Guarded, toggleable DF target line cap test (FL27 & Steam PES 2021)
+-- Fox_DfLineCap.lua v0.4-test - Guarded, toggleable DF target line cap test (FL27 & Steam PES 2021)
 -- Staged standalone Sider module (does NOT modify FL_2027.exe / PES2021.exe, dt18, or FHE 3.5).
 -- Hooks BOTH CalcDfTargetLineX upper-clamp sites via dedicated RWX codecaves:
 --   Site A: FL27 +0x5FA446 / Steam +0x5FA886 (19B, writes TeamData+0x7B14)
@@ -91,7 +91,7 @@ local state = {
 }
 
 local function logf(fmt, ...)
-    if log then log("[FL27-DfLineCap] " .. string.format(fmt, ...)) end
+    if log then log("[Fox-DfLineCap] " .. string.format(fmt, ...)) end
 end
 
 local function ensure_ffi()

@@ -334,7 +334,7 @@ function M.init(ctx)
         memory.write(p+512+64,string.rep("\0",240))
         if hs_mem then memory.write(hs_mem+0x40,string.rep("\0",32)) end
     end
-    ctx._fl27_CPUCarryLab_handlers=M
+    ctx._fox_CPUCarryLab_handlers=M
     ctx.register("set_teams",M.set_teams)
     ctx.register("overlay_on",M.overlay_on)
     ctx.register("key_down",M.key_down)

@@ -142,7 +142,7 @@ function M.init(ctx)
         set_mode(3)
         put(p+4,string.rep("\0",20))
     end
-    ctx._fl27_PassLab_handlers=M
+    ctx._fox_PassLab_handlers=M
     ctx.register("set_teams",M.set_teams)
     if pcall then pcall(poll_dt18_pl) else poll_dt18_pl() end
     report("0.1 Both. P cycles Native, Aim, Power, Both")

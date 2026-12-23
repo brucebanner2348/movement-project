@@ -2,19 +2,19 @@
 
 ## Install
 1. Close FL27. Back up your `SiderAddons` folder.
-2. Copy the nine active modules, `FreeHeartEngine/` and `FL27_KickoffRoutine_teams.txt` into `SiderAddons\modules\`.
+2. Copy the nine active modules, `FreeHeartEngine/` and `Fox_KickoffRoutine_teams.txt` into `SiderAddons\modules\`.
 3. In `sider.ini` set `lua.enabled = 1` and `luajit.ext.enabled = 1`, and add the lines below after the standard FL27 modules, in this order:
 
 ```ini
 lua.module = "FoxEngine_PrecisionUnlocker.lua"
 lua.module = "FreeHeartEngine_Organic.lua"
-lua.module = "FL27_DfLineCap.lua"
-lua.module = "FL27_KickoffRoutine.lua"
-lua.module = "FL27_ParallelMark_0.5.0-test.lua"
-lua.module = "FL27_AnalogCarry.lua"
-lua.module = "FL27_CPUCarryLab.lua"
-lua.module = "FL27_PassLab.lua"
-lua.module = "FL27_MatchRecorder.lua"
+lua.module = "Fox_DfLineCap.lua"
+lua.module = "Fox_KickoffRoutine.lua"
+lua.module = "Fox_ParallelMark_0.5.0-test.lua"
+lua.module = "Fox_AnalogCarry.lua"
+lua.module = "Fox_CPUCarryLab.lua"
+lua.module = "Fox_PassLab.lua"
+lua.module = "Fox_MatchRecorder.lua"
 ```
 4. Create `SiderAddons\MatchRecorder\` (the recorder does not create it).
 5. FHE's paired mode expects `presets.txt` (743 profiles), `teams.txt` and the matching EDIT file (not in this repository).

@@ -1,7 +1,7 @@
--- FL27_KickoffRoutine.lua v0.3.1-test - CPU-only PSG-style kickoff routine (FL27 & Steam PES 2021)
+-- Fox_KickoffRoutine.lua v0.3.1-test - CPU-only PSG-style kickoff routine (FL27 & Steam PES 2021)
 -- Standalone Sider module (does NOT modify FL_2027.exe / PES2021.exe on disk, dt18, FHE 3.5, or DfLineCap).
 --
--- Behavior for configured CPU teams only (default list in FL27_KickoffRoutine_teams.txt):
+-- Behavior for configured CPU teams only (default list in Fox_KickoffRoutine_teams.txt):
 --   1) Detects kickoff (ball near 0,0) when kicker belongs to a configured CPU team.
 --   2) Waits for Touch 1 (kickoff pass back to a teammate behind the ball).
 --   3) Arms Touch 2 receiver so Hook 1 (ThinkUnitEval @ 0x211EED6, 17B) forces CLEAR (kind=5)
@@ -10,11 +10,11 @@
 --   4) Immediately disarms both hooks and applies a temporary 12s high-press man-marking window
 --      (via CPU TeamContext+0x889C w-copy) on up to 4 ball-side attackers, then restores original slots.
 --
--- Team & power config: SiderAddons\modules\FL27_KickoffRoutine_teams.txt
+-- Team & power config: SiderAddons\modules\Fox_KickoffRoutine_teams.txt
 -- Controls (no conflict with FHE [4-0], Fluidity [F5-F9], or DfLineCap [F10-F11]):
 --   [Insert] Toggle kickoff routine ON / OFF (default: ON)
 --   [Delete] Toggle native hooks / exact stock rollback (17B + 21B)
---   [Home]   Reload FL27_KickoffRoutine_teams.txt live
+--   [Home]   Reload Fox_KickoffRoutine_teams.txt live
 --   [End]    Cycle launch power (1.00 -> 1.15 -> 1.28 -> 1.40 -> 1.55)
 
 local M = { version = "0.3.3-test" }
@@ -27,7 +27,7 @@ local pcall = pcall or _G.pcall or function(fn, ...)
     return ok, res
 end
 
--- Default configured CPU team IDs (overridden by FL27_KickoffRoutine_teams.txt)
+-- Default configured CPU team IDs (overridden by Fox_KickoffRoutine_teams.txt)
 local DEFAULT_TEAMS = {
     [114] = true, -- Paris Saint-Germain
     [181] = true, -- Olympique Lyonnais
@@ -203,7 +203,7 @@ local state = {
 for k, v in pairs(DEFAULT_TEAMS) do state.teams[k] = v; state.team_count = state.team_count + 1 end
 
 local function logf(fmt, ...)
-    if log then log("[FL27-Kickoff] " .. string.format(fmt, ...)) end
+    if log then log("[Fox-Kickoff] " .. string.format(fmt, ...)) end
 end
 
 local function ensure_ffi()
@@ -343,7 +343,7 @@ local function load_team_list(ctx)
     if not io or not io.open then return 0 end
     local dir = (ctx and ctx.sider_dir) or (state.last_ctx and state.last_ctx.sider_dir) or ""
     if dir ~= "" and dir:sub(-1) ~= "\\" and dir:sub(-1) ~= "/" then dir = dir .. "\\" end
-    local path = dir .. "modules\\FL27_KickoffRoutine_teams.txt"
+    local path = dir .. "modules\\Fox_KickoffRoutine_teams.txt"
     local ok, f = pcall(io.open, path, "r")
     if not ok or not f then return 0 end
     local custom = {}
