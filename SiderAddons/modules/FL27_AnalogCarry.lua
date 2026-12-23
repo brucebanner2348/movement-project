@@ -1,8 +1,8 @@
 -- FL27 Analog Carry 0.3.3 (with Blend Curve). Original game code remains on disk.
 local M={version="0.3.3"}
 local ffi=_G.ffi or ffi
-local has_real_pcall=_G.pcall~=nil
-local pcall=_G.pcall or function(f,...)return true,f(...)end
+local has_real_pcall=pcall~=nil or _G.pcall~=nil
+local pcall=pcall or _G.pcall or function(f,...)return true,f(...)end
 local memory=_G.memory or memory
 local function ensure_ffi()
     if not ffi and require then
@@ -247,10 +247,43 @@ function M.key_down(ctx,k)
         return true
     end
 end
+local dt18_ac = { logged = false, label = "" }
+local function dt18_obj_ac(idx)
+    if idx < 0 or idx >= 234 then return nil end
+    local mgr = r_u64(0x1437f4808)
+    if mgr < 65536 then return nil end
+    local tbl = r_u64(mgr)
+    if tbl < 65536 then return nil end
+    local ent = r_u64(tbl + idx * 8)
+    if ent < 65536 then return nil end
+    local obj = r_u64(ent + 8)
+    if obj < 65536 then return nil end
+    return obj
+end
+local function poll_dt18_ac() do return "" end -- crash test: dt18 readout off
+    local dr = dt18_obj_ac(42) -- player/dribble
+    local pg = dt18_obj_ac(53) -- player/passget
+    if not dr or not pg then return "" end
+    local runA = r_f32(dr + 0x10)
+    local stopA = r_f32(dr + 0x14)
+    local keepT = r_f32(dr + 0x38)
+    local bb = memory.read(dr + 0x09, 1)
+    local jb = memory.read(dr + 0x35, 1)
+    local nt = r_f32(pg + 0x70)
+    if not runA or not stopA or not keepT or not nt then return "" end
+    dt18_ac.label = string.format("dr=%.0f/%.0f keep=%.2fs nt=%.0f", runA, stopA, keepT, nt)
+    if not dt18_ac.logged then
+        dt18_ac.logged = true
+        log(string.format("Analog Carry live dt18: dribble run->dash=%.1f stop->dash=%.1f stickKeep=%.2fs burst=%d slowJog=%d | passget neutralTrapAutoFront=%.1f",
+            runA, stopA, keepT, bb and bb:byte(1) or -1, jb and jb:byte(1) or -1, nt))
+    end
+    return dt18_ac.label
+end
 function M.overlay_on(ctx)
     local status=xi.XInputGetState(0,pad)==0 and "Pad 1" or "Pad 1 disconnected"
     local bs=blend_site and (blend_enabled and "ON" or "OFF") or "N/A"
-    return string.format("Analog Carry 0.3.3 | A %s | B Blend %s | T receive %s | %s | samples %d | pace %d | turns %d | pred %d touch %d | push %d rel %d | C:%d Q:%d",enabled and "ON" or "OFF",bs,reception and "ON" or "OFF",status,r_u32(data+40),r_u32(data+44),r_u32(data+48),r_u32(data+232),r_u32(data+236),bursts,brakes,blend_data and r_u32(blend_data+16) or 0,blend_data and r_u32(blend_data+20) or 0)
+    local dt=poll_dt18_ac()
+    return string.format("Analog Carry 0.3.3 | A %s | B Blend %s | T receive %s | %s%s | samples %d | pace %d | turns %d | pred %d touch %d | push %d rel %d | C:%d Q:%d",enabled and "ON" or "OFF",bs,reception and "ON" or "OFF",status,dt~="" and (" | "..dt) or "",r_u32(data+40),r_u32(data+44),r_u32(data+48),r_u32(data+232),r_u32(data+236),bursts,brakes,blend_data and r_u32(blend_data+16) or 0,blend_data and r_u32(blend_data+20) or 0)
 end
 function M.init(ctx)
     if get_base()~=0x140000000 then log("Analog Carry inactive: signature") return end
@@ -305,6 +338,7 @@ function M.init(ctx)
     ctx.register("display_frame",M.display_frame)
     ctx.register("overlay_on",M.overlay_on)
     ctx.register("key_down",M.key_down)
+    pcall(poll_dt18_ac)
     log(string.format("Analog Carry 0.3.3 active | XInput 0 | Blend %s",blend_site and "ON (cubic+quintic)" or "inactive"))
 end
 return M

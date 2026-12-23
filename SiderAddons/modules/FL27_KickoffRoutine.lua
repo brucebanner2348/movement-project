@@ -22,7 +22,7 @@ local M = { version = "0.3.3-test" }
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
 local has_real_pcall = (_G.pcall ~= nil)
-local pcall = _G.pcall or function(fn, ...)
+local pcall = pcall or _G.pcall or function(fn, ...)
     local ok, res = true, fn(...)
     return ok, res
 end

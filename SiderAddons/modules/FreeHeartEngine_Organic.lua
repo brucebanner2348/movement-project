@@ -6,7 +6,7 @@ local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
 
 -- Safe pcall shim in case Sider Lua sandbox does not expose native pcall
-local pcall = _G.pcall or function(fn, ...)
+local pcall = pcall or _G.pcall or function(fn, ...)
     local ok, res = true, fn(...)
     return ok, res
 end
@@ -663,9 +663,9 @@ CPU.curve = {
     [ROW_MAP.GkWaitMult]      = {2.10,1.64,1.19,0.84},
     [ROW_MAP.DefPosInterval]  = {15,13,7,4},
     [ROW_MAP.DefMarkDistBias] = {1.66,1.16,0.57,0.34},
-    [ROW_MAP.ActionDelayAdd]  = {0.62,0.47,0.36,0.27},
+    [ROW_MAP.ActionDelayAdd]  = {0.78,0.62,0.50,0.40},
     [ROW_MAP.DefMarkCap]      = {87,90,92,94},
-    [ROW_MAP.WaitTimeAdd]     = {3.85,3.35,2.00,1.32},
+    [ROW_MAP.WaitTimeAdd]     = {4.40,3.85,2.80,2.00},
 }
 
 function CPU.backup()
@@ -975,6 +975,10 @@ function H.load(ctx)
             end
         end
         f:close()
+    end
+    if detected_env~="fl27" and count~=743 and H.edit_mode~="universal" then
+        H.edit_mode="universal"
+        logf("FHE 3.7.3-test | non-FL27 build (%s) with %d profiles -> universal mode",tostring(detected_env),count)
     end
     logf("FHE 3.7.3-test | %d paired EDIT profiles | mode=%s",count,tostring(H.edit_mode))
     return H.edit_mode=="universal" or count==743
@@ -1345,17 +1349,27 @@ function R.clear()
     R.live=nil R.last=nil R.prev=nil
 end
 function R.install()
-    if detected_env~="fl27" or not H.tunePassing or H.pass~="2.5/6/9 +4.5" or R.data then return end
-    for _,q in ipairs(sites) do
+    if (detected_env~="fl27" and detected_env~="steam") or not H.tunePassing or H.pass~="2.5/6/9 +4.5" or R.data then return end
+    local active_sites=sites
+    if detected_env=="steam" then
+        active_sites={
+            {0x212E881,sites[1][2],sites[1][3],0x212EBB6,0x212E94A},
+            {0x2133036,sites[2][2],sites[2][3],0x2133199,0x2133199},
+            {0x212F510,sites[3][2],sites[3][3],0x213018B,0x213018B},
+            {0x2130D4C,sites[4][2],sites[4][3],0x2131023,0x213103A},
+        }
+    end
+    for _,q in ipairs(active_sites) do
         if memory.read(base_addr+q[1],#q[2])~=q[2] then
             logf("Receiver screen skipped at %X (conflict)",q[1]) return
         end
     end
-    local p=alloc_near(base_addr+sites[1][1],4096,base_addr)
+    local p=alloc_near(base_addr+active_sites[1][1],4096,base_addr)
     if not p then return end
     local data=p+1024
-    local buf=i32(0)..i32(255)..string.rep("\0",32)..i64(base_addr+0x36f3dc8)..string.rep("\0",48)
-    for i,q in ipairs(sites) do
+    local mgr_addr=resolved_mgr_ptr_addr or (base_addr+active_cfg.mgr_ptr_rva)
+    local buf=i32(0)..i32(255)..string.rep("\0",32)..i64(mgr_addr)..string.rep("\0",48)
+    for i,q in ipairs(active_sites) do
         local code=q[3]
         local at=p+(i-1)*256
         local dest=code..string.rep("\x90",224-#code)..i64(base_addr+q[1]+#q[2])..i64(base_addr+q[4])..i64(base_addr+q[5])
@@ -1366,7 +1380,7 @@ function R.install()
     memory.write(data,buf)
     if memory.read(data,#buf)~=buf then return end
     local ok,complete=pcall(function()
-        for _,q in ipairs(sites) do
+        for _,q in ipairs(active_sites) do
             local a=base_addr+q[1]
             if memory.read(a,#q[2])~=q[2] then return false end
             memory.write(a,q[6])
@@ -1375,7 +1389,7 @@ function R.install()
         return true
     end)
     if not ok or not complete then
-        for _,q in ipairs(sites) do
+        for _,q in ipairs(active_sites) do
             local a=base_addr+q[1]
             if memory.read(a,#q[6])==q[6] then memory.write(a,q[2]) end
         end
@@ -1600,7 +1614,7 @@ function H.install35()
     if not at then return false end
     local c=alloc_near(at,512,base_addr)
     if not c or math.abs(c-at)>0x70000000 then return false end
-    local code="\x48\x8b\x8f\x50\x6d\x00\x00\x41\x83\xbf\x6c\x11\x00\x00\x01\x75\x66\x48\x3b\x0d\x68\x00\x00\x00\x75\x2a\x4c\x3b\x3d\x67\x00\x00\x00\x75\x54\x41\x8b\x87\x98\x11\x00\x00\x2b\x05\x60\x00\x00\x00\x83\xf8\x24\x77\x42\x8b\x05\x59\x00\x00\x00\x83\xf8\x04\x77\x37\x89\xc3\xeb\x33\x48\x3b\x0d\x4d\x00\x00\x00\x75\x2a\x4c\x3b\x3d\x4c\x00\x00\x00\x75\x21\x41\x8b\x87\x98\x11\x00\x00\x2b\x05\x45\x00\x00\x00\x83\xf8\x24\x77\x0f\x8b\x05\x3e\x00\x00\x00\x83\xf8\x04\x77\x04\x89\xc3\xeb\x00\xe9"..memory.pack("i32",at+7-(c+124)).."\x0f\x1f\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00"
+    local code="\x48\x8b\x8f\x50\x6d\x00\x00\x41\x83\xbf\x6c\x11\x00\x00\x01\x75\x66\x48\x3b\x0d\x68\x00\x00\x00\x75\x2a\x4c\x3b\x3d\x67\x00\x00\x00\x75\x54\x41\x8b\x87\x98\x11\x00\x00\x2b\x05\x60\x00\x00\x00\x83\xf8\x48\x77\x42\x8b\x05\x59\x00\x00\x00\x83\xf8\x04\x77\x37\x89\xc3\xeb\x33\x48\x3b\x0d\x4d\x00\x00\x00\x75\x2a\x4c\x3b\x3d\x4c\x00\x00\x00\x75\x21\x41\x8b\x87\x98\x11\x00\x00\x2b\x05\x45\x00\x00\x00\x83\xf8\x48\x77\x0f\x8b\x05\x3e\x00\x00\x00\x83\xf8\x04\x77\x04\x89\xc3\xeb\x00\xe9"..memory.pack("i32",at+7-(c+124)).."\x0f\x1f\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00"
     memory.write(c,code)
     if memory.read(c,#code)~=code or memory.read(at,7)~=orig then return false end
     local branch="\xE9"..memory.pack("i32",c-at-5).."\x90\x90"
@@ -1643,7 +1657,7 @@ function H.publish35(s,key,id,v)
     if x.level~=v then
         q.miss=q.miss or tick
         q.ok=false
-        return tick-q.miss>36 and "drift" or "sync"
+        return tick-q.miss>72 and "drift" or "sync"
     end
     q.miss=nil
     if tick<=q.start then return "checking" end
@@ -2868,7 +2882,7 @@ function H.fluid(s,h,a)
         f={period=match_period,started=stamp,age=0,loose=0} H.flow=f
     end
     if f.frame==stamp then return nil,nil,"Clock stopped | "..(f.label or "waiting"),true end
-    if f.frame and stamp-f.frame>36 then
+    if f.frame and stamp-f.frame>72 then
         f={period=match_period,started=stamp,age=0,loose=0} H.flow=f
     end
     local x,y,z,id,sign=H.readBall(s,stamp)
@@ -2903,8 +2917,9 @@ function H.fluid(s,h,a)
         if f.loose>5 then f.owner=nil f.zone=nil end
     end
     H.observe(s,owner,x,z,sign)
-    local function adapt(side,base,profile)
-        if not f.owner or (owner and owner~=f.owner) then return base end
+    local same_ctx=f.baseH==h and f.baseA==a and f.hs==home_score and f.as==away_score
+    local function adapt(side,base,profile,prev)
+        if not f.owner or (owner and owner~=f.owner) then return prev or base end
         local ours=side==f.owner
         local gap=(home_score-away_score)*(side==1 and 1 or -1)
         local late=match_time>=75 or match_period>=3
@@ -2912,11 +2927,11 @@ function H.fluid(s,h,a)
         local target=base
         if ours then
             if f.zone<0 then target=1
-            elseif f.zone==0 then target=2
+            elseif f.zone==0 then target=base
             else target=3 end
             if profile and profile.atk_style==0 and f.zone<0 then target=2 end
         elseif f.zone==1 then target=1
-        elseif f.zone==0 then target=2
+        elseif f.zone==0 then target=base
         elseif profile and is_team_agg_press(profile) and gap<=0 then target=3
         else target=2 end
         -- Score response. Leave endgame, presets, pass and shot logic alone.
@@ -2936,19 +2951,18 @@ function H.fluid(s,h,a)
     f.label=string.format("XYZ %.1f %.1f %.1f | %s | %s",x,y,z,
         live and ((owner==1 and "H" or "A")..id) or "loose",
         f.owner and ((f.owner==1 and "Home " or "Away ")..({"build","middle","final"})[f.zone+2]) or "transition")
-    local hl,al=adapt(1,h,teams_db[home_id]),adapt(2,a,teams_db[away_id])
-    -- Keep control unknown on a loose ball. Hold the last level, never the owner.
+    local hl=adapt(1,h,teams_db[home_id],same_ctx and f.lastH or nil)
+    local al=adapt(2,a,teams_db[away_id],same_ctx and f.lastA or nil)
+    -- Keep control unknown on a loose ball or flip. Hold the last level across all tiers, never the owner.
     if live then f.lastControl=stamp end
     if not live then f.waiting=true end
     if live and f.age>=2 then f.waiting=false end
-    if f.waiting and f.lastControl and stamp-f.lastControl<90 and f.lastH
-       and f.baseH==h and f.baseA==a and f.hs==home_score and f.as==away_score then
-        if (f.lastH==2 and hl==3) or (f.lastH==3 and hl==2) then hl=f.lastH end
-        if (f.lastA==2 and al==3) or (f.lastA==3 and al==2) then al=f.lastA end
+    if f.waiting and same_ctx then
+        if f.lastH then hl=f.lastH end
+        if f.lastA then al=f.lastA end
     end
-    local can_dwell=f.baseH==h and f.baseA==a and f.hs==home_score and f.as==away_score
-    if can_dwell and f.lastH and f.changeH and stamp-f.changeH<108 and math.abs(hl-f.lastH)==1 then hl=f.lastH end
-    if can_dwell and f.lastA and f.changeA and stamp-f.changeA<108 and math.abs(al-f.lastA)==1 then al=f.lastA end
+    if same_ctx and f.lastH and f.changeH and stamp-f.changeH<108 and math.abs(hl-f.lastH)==1 then hl=f.lastH end
+    if same_ctx and f.lastA and f.changeA and stamp-f.changeA<108 and math.abs(al-f.lastA)==1 then al=f.lastA end
     if hl~=f.lastH then f.changeH=stamp end
     if al~=f.lastA then f.changeA=stamp end
     f.lastH,f.lastA,f.baseH,f.baseA,f.hs,f.as=hl,al,h,a,home_score,away_score

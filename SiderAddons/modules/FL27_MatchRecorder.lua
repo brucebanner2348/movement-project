@@ -1,11 +1,18 @@
 -- FL27 EF263E8533D7. Standalone Sider recorder. No game writes.
-local M={version="1.1"}
+local M={version="1.2"}
 -- Edit these switches to change capture. Any track can be disabled.
 local cfg={enabled=true, stride=6, stoppage_stride=2, stop_minute=0, positions=true, ball=true,
            roles=true, tactics=true, flush_rows=10, limit_matches=100}
 local ffi=_G.ffi or ffi
-local guard=_G.pcall or function(f,...) return true,f(...) end
+local guard=pcall or _G.pcall or function(f,...) return true,f(...) end
 local base=0x140000000
+local ENVS={
+    fl27={label="FL27",mgr=0x36f3dc8,check=0x7a4e50,i35=0x4f86d7,
+        ball_vt=0x259afb0,state_vt=0x25969b8,ai_vt=0x259d590,slot_vt=0x2596cd8,pm_vt=0x259b150},
+    steam={label="Steam10702",mgr=0x3702208,check=0x7a5700,i35=0x4f9007,
+        ball_vt=0x25a4090,state_vt=0x259fa98,ai_vt=0x25a6670,slot_vt=0x259fdb8,pm_vt=0x25a4230},
+}
+local env=ENVS.fl27
 local dir,read,session,slots,dead
 local next_file,started=1,0
 local function integer(buf,off,kind)
@@ -44,7 +51,7 @@ local function bounded(v,max)
     if v and v>=0 and v<=max then return v end
 end
 local function team(m,i)
-    local r=body(m,0x1910+40*i,0x2596cd8,4,true)
+    local r=body(m,0x1910+40*i,env.slot_vt,4,true)
     if not r then return {} end
     local d=read(r+0x254,1)
     return {r=r,w=r-4+0xc148,dir=d and d:byte(1),level=bounded(num(r+0xb8a4),4),
@@ -71,7 +78,7 @@ end
 -- FHE 3.7 slots are optional. Require the exact jump, code prefix, matching
 -- team and match pointers, and the same freshness window used by FHE.
 local function find_slots()
-    local a=base+0x4f86d7
+    local a=base+env.i35
     local j=read(a,7)
     if not j or j:byte(1)~=233 or j:sub(6)~="\x90\x90" then return end
     local c=a+5+integer(j,1)
@@ -83,7 +90,7 @@ local function target(f,i)
     local raw=read(slots+24*i,24)
     if not raw or integer(raw,0,"i64")~=f[i].w or integer(raw,8,"i64")~=f.mi then return nil end
     local age=f.tick-integer(raw,16)
-    if age>=0 and age<=36 then return bounded(integer(raw,20),4) end
+    if age>=0 and age<=72 then return bounded(integer(raw,20),4) end
 end
 -- Track API. Each enabled track declares its numeric columns, then appends
 -- one value or an empty field per column. Add independent tracks here.
@@ -101,8 +108,8 @@ track(cfg.tactics,{"home_M","away_M","home_P","away_P","home_target","away_targe
     for i=0,1 do add(row,f[i].target) end
 end)
 track(cfg.ball,{"owner","ball_x","ball_z","ball_y"},function(f,row)
-    local ai=body(f.m,0x2950,0x259d590,8)
-    local b=body(f.m,0x28,0x259afb0,4)
+    local ai=body(f.m,0x2950,env.ai_vt,8)
+    local b=body(f.m,0x28,env.ball_vt,4)
     local id=ai and num(ai+0x2601c)
     local x,z,y=vec(b and b+0x88)
     add(row,id==255 and id or bounded(id,21))
@@ -117,7 +124,7 @@ track(cfg.positions,pcols,function(f,row)
     for i=0,1 do
         local a=roles(f[i])
         for j=0,10 do
-            local p=body(f.m,0x1dc0+(i*11+j)*40,0x259b150,4)
+            local p=body(f.m,0x1dc0+(i*11+j)*40,env.pm_vt,4)
             local x,z=vec(p and p+0x55c)
             if cfg.roles then add(row,a[j]) end
             add(row,metres(x)) add(row,metres(z))
@@ -138,6 +145,28 @@ local function finish(why)
     s.file:close()
     log(string.format("Recorder %s %s rows=%d retries=%d partial=%d",s.name,why,s.rows,s.missed,s.partial))
 end
+-- Resolve the output from Sider itself, never the process working directory.
+-- Create the directory once at initialization, without launching a shell.
+local function prepare_output(ctx)
+    local root=ctx.sider_dir:gsub("[\\/]+$","")
+    if root=="" then return false,"empty Sider directory" end
+    local folder=root.."\\MatchRecorder"
+    guard(ffi.cdef,[[int __stdcall CreateDirectoryA(const char*, void*);]])
+    guard(ffi.cdef,[[unsigned long __stdcall GetLastError(void);]])
+    guard(ffi.cdef,[[unsigned long __stdcall GetFileAttributesA(const char*);]])
+    local C=ffi.C
+    if C.CreateDirectoryA(folder,nil)==0 then
+        local err=tonumber(C.GetLastError())
+        if err~=183 then return false,"CreateDirectory failed (Win32 "..err.."): "..folder end
+    end
+    local attrs=tonumber(C.GetFileAttributesA(folder))
+    if attrs==4294967295 or math.floor(attrs/16)%2~=1 then
+        return false,"Not a directory: "..folder
+    end
+    dir=folder.."\\"
+    log("Recorder output directory: "..dir)
+    return true
+end
 local function start(f)
     if started>=cfg.limit_matches then dead=true log("Recorder session limit reached") return end
     while next_file<=99999 do
@@ -147,8 +176,12 @@ local function start(f)
         local old=io.open(path,"rb")
         if old then old:close()
         else
-            local h=io.open(path,"wb")
-            if not h then break end
+            local h,err=io.open(path,"wb")
+            if not h then
+                dead=true
+                log("Recorder could not create output: "..path.." | "..tostring(err))
+                return
+            end
             started=started+1
             session={file=h,name=name,mi=f.mi,m=f.m,home=f.home,away=f.away,rows=0,missed=0,partial=0}
             if not h:write(table.concat(cols,",").."\n") then finish("disk") dead=true return end
@@ -158,14 +191,14 @@ local function start(f)
             return
         end
     end
-    dead=true log("Recorder could not create output. Check MatchRecorder folder.")
+    dead=true log("Recorder filename limit reached in "..dir)
 end
 local function sample(ctx)
     if dead then return end
     if not ctx.home_team or not ctx.away_team then finish("end") return end
-    local m=ptr(base+0x36f3dc8)
+    local m=ptr(base+env.mgr)
     if not valid(m) then return end
-    local mi=body(m,0x258,0x25969b8,8)
+    local mi=body(m,0x258,env.state_vt,8)
     if not mi then return end
     local state=num(mi+0x116c)
     if state==nil then return end
@@ -207,7 +240,7 @@ local function sample(ctx)
     if state~=1 then snapshot=table.concat(row,",") end
     add(row,frame)
     if #row~=#cols then finish("schema") dead=true return end
-    if tick~=num(mi+0x1198) or num(mi+0x116c)~=state or m~=ptr(base+0x36f3dc8) or
+    if tick~=num(mi+0x1198) or num(mi+0x116c)~=state or m~=ptr(base+env.mgr) or
        (cfg.positions and f.count==0) then s.missed=s.missed+1 return end
     if frozen and snapshot==s.snapshot then return end
     if not s.file:write(table.concat(row,",").."\n") then finish("disk") dead=true return end
@@ -228,7 +261,7 @@ function M.overlay_on(ctx)
     if not session then return "Match Recorder | waiting for play" end
     return string.format("Match Recorder | %s | %d samples | %d partial | %d retries",session.name,session.rows,session.partial,session.missed)
 end
-local function setup()
+local function setup(ctx)
     if not ffi and require then ffi=require("ffi") end
     if not ffi then return false end
     guard(ffi.cdef,[[int __stdcall ReadProcessMemory(void*, const void*, void*, size_t, size_t*);]])
@@ -243,17 +276,27 @@ local function setup()
         end
         return nil
     end
-    return read(base,2)=="MZ" and read(base+0x7a4e50,5)=="\xe8\x0b\xfc\x00\x00"
+    if read(base,2)~="MZ" then return false end
+    local order=(ctx and ctx.exe_name and ctx.exe_name:lower():find("pes2021",1,true)) and {"steam","fl27"} or {"fl27","steam"}
+    for _,k in ipairs(order) do
+        local c=ENVS[k]
+        if read(base+c.check,5)=="\xe8\x0b\xfc\x00\x00" then env=c return true end
+    end
+    return false
 end
 function M.init(ctx)
     if not cfg.enabled then return end
     if not io or not io.open or not match or not match.stats or not ctx.sider_dir then log("Recorder APIs unavailable") return end
-    local ok,ready=guard(setup)
-    if not ok or not ready then log("Recorder inactive, FL27 build or read API unavailable") return end
-    dir=ctx.sider_dir:gsub("[\\/]+$","").."\\MatchRecorder\\"
+    local ok,ready=guard(setup,ctx)
+    if not ok or not ready then log("Recorder inactive, FL27/Steam10702 build or read API unavailable") return end
+    local path_ok,created,reason=guard(prepare_output,ctx)
+    if not path_ok or not created then
+        dead=true
+        log("Recorder output setup failed: "..tostring(path_ok and reason or created))
+    end
     ctx.register("set_teams",M.set_teams)
     ctx.register("display_frame",M.display_frame)
     ctx.register("overlay_on",M.overlay_on)
-    log("Match Recorder 1.1 ready (including stoppages)")
+    if not dead then log("Match Recorder 1.2 ready ["..env.label.."] (including stoppages)") end
 end
 return M

@@ -7,8 +7,8 @@ local STAMINA_OFF = nil
 
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
-local has_real_pcall = (_G.pcall ~= nil)
-local pcall = _G.pcall or function(fn, ...)
+local has_real_pcall = (pcall ~= nil or _G.pcall ~= nil)
+local pcall = pcall or _G.pcall or function(fn, ...)
     local ok, res = true, fn(...)
     return ok, res
 end
@@ -17,11 +17,36 @@ local ENV_TABLE = {
     fl27 = {
         label = "FL27",
         mgr = 0x36F3DC8,
+        check = 0x7a4e50,
+        dfcap = 0x5fa446,
+        dfcap_ret = 0x5fa459,
+        owners_vt = 0x2597558,
+        slot_vt = 0x2596CD8,
+        state_vt = 0x25969B8,
+        pm_vt = 0x259B150,
         ball_vt = 0x259AFB0,
+        ai_vt = 0x259D590,
         hook = 0x9575F9,
         ret  = 0x957608,
         cookie = 0x159F3E0,
         orig = "\x48\x8b\xc7\x48\x8b\x4d\xff\x48\x33\xcc\xe8\xd8\x7d\xc4\x00",
+    },
+    steam10702 = {
+        label = "Steam10702",
+        mgr = 0x3702208,
+        check = 0x7a5700,
+        dfcap = 0x5fae46,
+        dfcap_ret = 0x5fae59,
+        owners_vt = 0x25A0638,
+        slot_vt = 0x259FDB8,
+        state_vt = 0x259FA98,
+        pm_vt = 0x25A4230,
+        ball_vt = 0x25A4090,
+        ai_vt = 0x25A6670,
+        hook = 0x957C99,
+        ret  = 0x957CA8,
+        cookie = 0x15A4410,
+        orig = "\x48\x8b\xc7\x48\x8b\x4d\xff\x48\x33\xcc\xe8\x68\xc7\xc4\x00",
     },
     steam = {
         label = "Steam",
@@ -228,7 +253,7 @@ local function resolve_mgr_rva(base)
 end
 
 local function detect_env(base, exe_name)
-    local order = (exe_name and string.find(string.lower(exe_name), "pes2021")) and { "steam", "fl27" } or { "fl27", "steam" }
+    local order = (exe_name and string.find(string.lower(exe_name), "pes2021")) and { "steam10702", "steam", "fl27" } or { "fl27", "steam10702", "steam" }
     for _, key in ipairs(order) do
         local c = ENV_TABLE[key]
         if memory.read(base + c.hook, #c.orig) == c.orig then
@@ -608,7 +633,8 @@ function M.overlay_on(ctx)
         M.version, env_cfg.label, mode, hk, state.note)
 end
 
-local function new_shape()
+local function new_shape(scfg)
+scfg = scfg or ENV_TABLE.fl27
 -- FL27 0.4.0. Base-position requests and guarded man-marking. No change to ball, animation or input.
 -- Data+10h sequence, +14h tick, +18h match, +20h 22 requests (x,z,weight,limit).
 -- Data+200h 22 observations (raw x,z, last calculation tick, last loose apply).
@@ -624,7 +650,7 @@ local note="Waiting for play"
 local stopMarks
 local function reset(fresh)
     local prior=fresh and {} or S
-    S={chase={},press={},smooth={},lift={},far={},pending={},follow={},issued=0,hit=0,late=0,timeout=0}
+    S={chase={},press={},cover_d2={},smooth={},lift={},far={},pending={},follow={},issued=0,hit=0,late=0,timeout=0}
     S.checked=prior.checked or 0 S.moved=prior.moved or 0
     S.issued=prior.issued or 0 S.hit=prior.hit or 0 S.late=prior.late or 0
     S.timeout=prior.timeout or 0 S.logged=prior.logged S.lastChecked=prior.lastChecked
@@ -672,7 +698,7 @@ local function bounded(v,max)
     if v and v>=0 and v<=max then return v end
 end
 local function team(m,i)
-    local r=body(m,0x1910+40*i,0x2596cd8,4,true)
+    local r=body(m,0x1910+40*i,scfg.slot_vt,4,true)
     if not r then return {} end
     local d=read(r+0x254,1)
     return {r=r,w=r-4+0xc148,dir=d and d:byte(1),level=bounded(num(r+0xb8a4),4),
@@ -709,10 +735,10 @@ local function setup()
             return ffi.string(buf,len)
         end
     end
-    return read(base+0x7a4e50,5)=="\xe8\x0b\xfc\x00\x00"
+    return read(base+scfg.check,5)=="\xe8\x0b\xfc\x00\x00"
 end
 local function controllers(m)
-    local c=body(m,0x168,0x2597558,4)
+    local c=body(m,0x168,scfg.owners_vt,4)
     local b=c and read(c,24*116)
     if not b then return end
     local skip={}
@@ -732,11 +758,11 @@ local function controllers(m)
 end
 -- Respect F10 (including zero), F11, missing module and foreign hooks.
 local function cap()
-    local j=read(base+0x5fa446,19)
+    local j=read(base+scfg.dfcap,19)
     if not j or j:sub(1,6)~="\xff\x25\0\0\0\0" then return 0 end
     local p=integer(j,6,"i64")
     local a=read(p,48)
-    if not a or a:sub(1,7)~="\x0f\x2f\x35\x19\0\0\0" or integer(a,40,"i64")~=base+0x5fa459 then return 0 end
+    if not a or a:sub(1,7)~="\x0f\x2f\x35\x19\0\0\0" or integer(a,40,"i64")~=base+scfg.dfcap_ret then return 0 end
     local d=integer(a,32,"f")
     return d>=0 and d<=12 and d or 0
 end
@@ -766,7 +792,7 @@ end
 local function livePlan(m,t,other)
     local n=selector(t)
     if not n then return nil end
-    local slot=base+0x36f3dc8
+    local slot=base+scfg.mgr
     local h=read(slot-0x153c088,14)
     if not h then return nil end
     if h:sub(1,6)~="\255\037\000\000\000\000" then return n,"native" end -- no override mod
@@ -886,7 +912,7 @@ local function release(s,k,why)
     local p=table.remove(side.pairs,k)
     mk.marked[p.marker]=nil
     mk.cool[p.marker]=p.tick+90
-    local m=ptr(base+0x36f3dc8)
+    local m=ptr(base+scfg.mgr)
     if m~=p.m then return end
     local t=team(m,s)
     if t.r~=p.r or t.w~=p.w then lock(side,p,"binding changed"); side.dirty.blocked=true; return end
@@ -1011,7 +1037,7 @@ local function markSide(f,s,snap)
             end
         end
     end
-    if not best or ptr(base+0x36f3dc8)~=f.m then return end
+    if not best or ptr(base+scfg.mgr)~=f.m then return end
     local fresh=snapshot(f)
     local now=team(f.m,s)
     if not compare(snap,fresh,false) or now.r~=t.r or now.w~=t.w or not tableOurs(t,s,plan) then return end
@@ -1076,6 +1102,76 @@ local function contest(f,s)
     S.chase[s]=best
     steer(f,best,x,z,0.36+0.59*u,2+6*u,"loose")
 end
+local function coverShadow(f,s,best,tx,tz,sign,u)
+    local opp_first=(1-s)*11
+    local bx,bz=f.x,f.z
+    local d1p=f.pos[best]
+    local d1x,d1z=d1p.x-bx,d1p.z-bz
+    local d1len=math.sqrt(d1x*d1x+d1z*d1z)
+    local u1x,u1z=d1len>0.2 and d1x/d1len or -sign,d1len>0.2 and d1z/d1len or 0
+    local best_lane,best_score=nil,1e5
+    for j=opp_first,opp_first+10 do
+        local q=f.pos[j]
+        if j~=f.id and q.r>0 then
+            local lx,lz=q.x-bx,q.z-bz
+            local L=math.sqrt(lx*lx+lz*lz)
+            if L>=5.5 and L<=26.0 and lx*sign<=3.0 then
+                local ux,uz=lx/L,lz/L
+                -- Prefer open seams D1 is not already standing directly in front of.
+                local cang=ux*u1x+uz*u1z
+                local stack_pen=cang>0.86 and (cang-0.86)*22.0 or 0.0
+                local score=lx*sign*0.45+math.abs(q.z)*0.14+L*0.08+stack_pen
+                if score<best_score then
+                    best_score=score
+                    best_lane={ux=ux,uz=uz,len=L}
+                end
+            end
+        end
+    end
+    if not best_lane then S.cover_d2[s]=nil return end
+    local lead=clamp(best_lane.len*0.42,4.0,7.2)
+    local sx=bx+best_lane.ux*lead-sign*0.65
+    local sz=bz+best_lane.uz*lead
+    -- Anti-stacking: enforce both distance >= 4.0m from D1 target and angle >= 28 deg from D1 ray.
+    local dx1,dz1=sx-tx,sz-tz
+    local d12=math.sqrt(dx1*dx1+dz1*dz1)
+    local r2x,r2z=sx-bx,sz-bz
+    local r2l=math.sqrt(r2x*r2x+r2z*r2z)
+    local cang=r2l>0.2 and (r2x*u1x+r2z*u1z)/r2l or 1
+    if d12<4.0 or cang>0.88 then
+        -- Pick perpendicular side pointing away from D1 ray.
+        local sgn=(d1x*(-best_lane.uz)+d1z*best_lane.ux)>=0 and -1 or 1
+        local push=math.max(d12<4.0 and (4.2-d12) or 0, cang>0.88 and math.min(2.6,r2l*0.52) or 0)
+        push=math.min(push,3.2)
+        sx,sz=sx+(-best_lane.uz)*sgn*push,sz+(best_lane.ux)*sgn*push
+    end
+    sx=clamp(sx,-50.5,50.5)
+    sz=clamp(sz,-32.0,32.0)
+    local cbs=0
+    for i=s*11,s*11+10 do if f.pos[i].r==1 then cbs=cbs+1 end end
+    local depth=bx*sign
+    local d2,cost=nil,1e5
+    for i=s*11,s*11+10 do
+        local p=f.pos[i]
+        if i~=best and eligible(f,i) and not f.out[i] and p.d<14.5
+            and dist(p,d1p.x,d1p.z)>=3.2 then
+            local allow_cb=(p.r~=1) or (depth<-6 and cbs>=2)
+            if allow_cb then
+                local pen=p.r==1 and 3.2 or ((p.r==4 or p.r==5) and -0.8 or 0.0)
+                local ds=dist(p,sx,sz)
+                if ds<11.0 then
+                    local v=ds+pen-(S.cover_d2[s]==i and 1.2 or 0.0)
+                    if v<cost then d2,cost=i,v end
+                end
+            end
+        end
+    end
+    if not d2 then S.cover_d2[s]=nil return end
+    S.cover_d2[s]=d2
+    local d_to=dist(f.pos[d2],sx,sz)
+    local u2=clamp((15.0-d_to)/8.5,0.35,1.0)
+    steer(f,d2,sx,sz,0.46*u2*math.max(0.55,u),3.8*u2,"shadow")
+end
 local function pressure(f,s)
     local sign=s==0 and f.sign or -f.sign
     local depth=f.x*sign
@@ -1089,7 +1185,7 @@ local function pressure(f,s)
         if fb and p.z*f.z>0 then cover=i end
         if p.r>0 and p.d<13 then
             -- Avoid sending a second man into an existing challenge.
-            if p.d<2.2 then S.press[s]=nil return end
+            if p.d<2.2 then S.press[s]=nil S.cover_d2[s]=nil return end
             local v=p.d
             if wide and wing and p.z*f.z>0 then v=v-3.2 end
             if wide and (fb or p.r==4 or p.r==5) then v=v+2 end
@@ -1098,26 +1194,29 @@ local function pressure(f,s)
             if v<cost then best,cost=i,v end
         end
     end
-    if not best or not eligible(f,best) or f.pos[best].r==1 then S.press[s]=nil return end
+    if not best or not eligible(f,best) or f.pos[best].r==1 then S.press[s]=nil S.cover_d2[s]=nil return end
     local p=f.pos[best]
     S.press[s]=best
     local u=clamp((13-p.d)/8,0,1)
     local tx=f.x+f.vx*3-sign*1.45
     local tz=f.z+f.vz*3-clamp(f.z*0.052,-1.1,1.1)
     steer(f,best,tx,tz,0.5*u,3.4*u,"press")
-    -- Near full-back protects the same-side outlet, not the ball carrier.
-    if not wide or not cover or cover==best or f.pos[cover].d>24 then return end
-    for j=(1-s)*11,(1-s)*11+10 do
-        local q=f.pos[j]
-        if j~=f.id and q.r>0 and q.z*f.z>0 and math.abs(q.z)>12 and (q.x-f.x)*sign<0 then
-            local d=dist(f.pos[cover],q.x,q.z)
-            if d<md and d<9 then mark,md=j,d end
+    -- Near full-back protects the same-side outlet when ball is wide.
+    if wide and cover and cover~=best and f.pos[cover].d<=24 then
+        for j=(1-s)*11,(1-s)*11+10 do
+            local q=f.pos[j]
+            if j~=f.id and q.r>0 and q.z*f.z>0 and math.abs(q.z)>12 and (q.x-f.x)*sign<0 then
+                local d=dist(f.pos[cover],q.x,q.z)
+                if d<md and d<9 then mark,md=j,d end
+            end
+        end
+        if mark then
+            local q=f.pos[mark]
+            steer(f,cover,q.x-1.55*sign,q.z*0.94,0.24*u,1.6,"cover")
         end
     end
-    if mark then
-        local q=f.pos[mark]
-        steer(f,cover,q.x-1.55*sign,q.z*0.94,0.24*u,1.6,"cover")
-    end
+    -- Secondary cover-shadow defender blocks the most dangerous forward pass lane.
+    coverShadow(f,s,best,tx,tz,sign,u)
 end
 -- Distant defensive targets follow the native line gradually. Allow immediate
 -- recovery; never low-pass a break toward goal or a local challenge.
@@ -1252,11 +1351,11 @@ local function plan(f)
         if S.side~=f.side or f.t-(S.owned or -100)>48 then S.since=f.t end
         S.side,S.owned,S.lastCarrier=f.side,f.t,f.id
         S.flight,S.broken=nil,nil
-        S.chase={} S.press[f.side]=nil
+        S.chase={} S.press[f.side]=nil S.cover_d2[f.side]=nil
         if f.y<1.6 then pressure(f,1-f.side) end
     else
         S.owned=S.owned or -100
-        if f.t-S.owned>12 then S.press={} end
+        if f.t-S.owned>12 then S.press={} S.cover_d2={} end
         if S.observed then
             if inTransit(f) then
                 if S.chase[0] or S.chase[1] then S.chase={} end
@@ -1267,9 +1366,9 @@ local function plan(f)
     back(f,0) back(f,1)
 end
 local function sample(ctx)
-    local m=ptr(base+0x36f3dc8)
+    local m=ptr(base+scfg.mgr)
     if not valid(m) or not ctx.home_team or not ctx.away_team then return clear() end
-    local mi=body(m,0x258,0x25969b8,8)
+    local mi=body(m,0x258,scfg.state_vt,8)
     if not mi or num(mi+0x116c)~=1 then return clear() end
     local tick=num(mi+0x1198)
     if not tick or tick<0 then return clear() end
@@ -1278,8 +1377,8 @@ local function sample(ctx)
         reset() S.mi=mi S.m=m
     end
     if tick==S.t then return end
-    local a=body(m,0x2950,0x259d590,8)
-    local b=body(m,0x28,0x259afb0,4)
+    local a=body(m,0x2950,scfg.ai_vt,8)
+    local b=body(m,0x28,scfg.ball_vt,4)
     if not a or not b then return clear() end
     local id=num(a+0x2601c)
     local x,z,y=vec(b+0x88)
@@ -1301,7 +1400,7 @@ local function sample(ctx)
         f.tm[s]=tm
         for j=0,10 do
             local i=s*11+j
-            local p=body(m,0x1dc0+i*40,0x259b150,4)
+            local p=body(m,0x1dc0+i*40,scfg.pm_vt,4)
             if not p then return clear() end
             local px,pz=vec(p+0x55c)
             if not px or math.abs(px)>60 or math.abs(pz)>42 then return clear() end
@@ -1323,7 +1422,7 @@ local function sample(ctx)
     end
     if S.sign and S.sign~=f.sign then return clear() end
     S.sign=f.sign
-    if num(mi+0x1198)~=tick or num(mi+0x116c)~=1 or ptr(base+0x36f3dc8)~=m then return clear() end
+    if num(mi+0x1198)~=tick or num(mi+0x116c)~=1 or ptr(base+scfg.mgr)~=m then return clear() end
     f.side=id~=255 and math.floor(id/11) or nil
     if marking then
         if #mk[0].pairs>0 or #mk[1].pairs>0 or mk[0].dirty or mk[1].dirty or tick%6==0 then
@@ -1342,7 +1441,7 @@ local function sample(ctx)
     for i=0,21 do
         local v=f.out[i]
         -- Leave a marker to the game, apart from ball contests.
-        if v and (mk.marked[i] or i==f.cover[math.floor(i/11)]) then v=nil end
+        if v and v[5]~="loose" and (mk.marked[i] or i==f.cover[math.floor(i/11)]) then v=nil end
         entries[i+1]=v and f32_b(v[1])..f32_b(v[2])..f32_b(v[3])..f32_b(v[5]=="loose" and -v[4] or v[4]) or string.rep("\0",16)
     end
     seq=(seq+2)%0x40000000
@@ -1356,7 +1455,7 @@ local function sample(ctx)
     end
 end
 local function apply()
-    local e=ENV_TABLE.fl27
+    local e=scfg
     if read(addr,15)~=e.orig then note="Position hook conflict" return end
     if not mem then
         local p=to_num(ffi.C.VirtualAlloc(nil,4096,0x3000,0x40))
@@ -1377,8 +1476,8 @@ end
 local function rollback()
     reset()
     if read(addr,15)~=patch then active=false note="Hook changed externally" return end
-    memory.write(addr,ENV_TABLE.fl27.orig)
-    active=read(addr,15)~=ENV_TABLE.fl27.orig
+    memory.write(addr,scfg.orig)
+    active=read(addr,15)~=scfg.orig
     note=active and "Restore failed" or "Native positioning"
 end
 function P.display_frame(ctx)
@@ -1393,11 +1492,52 @@ function P.key_down(ctx,key)
     if key==VK_PGUP then on=not on faulted=false releaseAll("PgUp") reset() note=on and "Waiting for play" or "Paused"
     elseif key==VK_PGDN then if active then releaseAll("PgDn") rollback() else apply() end end
 end
+local dt18_pm = { logged = false, label = "" }
+local function dt18_obj_pm(idx)
+    if scfg.label ~= "FL27" or idx < 0 or idx >= 234 then return nil end
+    local mgr = ptr(base + 0x37f4808)
+    if not valid(mgr) then return nil end
+    local tbl = ptr(mgr)
+    if not valid(tbl) then return nil end
+    local ent = ptr(tbl + idx * 8)
+    if not valid(ent) then return nil end
+    local obj = ptr(ent + 8)
+    if not valid(obj) then return nil end
+    return obj
+end
+local function dt18_f32_pm(o, off) return integer(read(o + off, 4), 0, "f") end
+local function dt18_i32_pm(o, off) return integer(read(o + off, 4), 0, "i32") end
+local function poll_dt18_pm()
+    if scfg.label ~= "FL27" then return "" end
+    local dc = dt18_obj_pm(187) -- team/defencecover
+    local blk = dt18_obj_pm(39) -- player/block
+    local dm = dt18_obj_pm(188) -- team/defencemark
+    if not dc or not blk then return "" end
+    local baseC = dt18_f32_pm(dc, 0x38)
+    local transC = dt18_f32_pm(dc, 0x3c)
+    local adjC = dt18_f32_pm(dc, 0x58)
+    local covD = dt18_f32_pm(dc, 0x68)
+    local minC = dt18_f32_pm(dc, 0x88)
+    local chkA = dt18_i32_pm(blk, 0x0c)
+    local gapK = dm and dt18_f32_pm(dm, 0xb4) or nil
+    local overL = dm and dt18_f32_pm(dm, 0xd0) or nil
+    if not baseC or not covD or not chkA then return "" end
+    local badA = (chkA == 1065353216)
+    dt18_pm.label = string.format("dc %.1f/%.1f min%.1f chkA=%s",
+        baseC, covD, minC or 0, badA and "BUG" or tostring(chkA))
+    if not dt18_pm.logged then
+        dt18_pm.logged = true
+        logf("Live dt18 defenceCover: base=%.2f trans=%.2f adj=%.2f dist=%.2f min=%.2f | defMark: keepGap=%.2f overLast=%.2f | block.checkArea=%d%s",
+            baseC, transC or 0, adjC or 0, covD, minC or 0, gapK or 0, overL or 0, chkA, badA and " [FLOAT_IN_INT BUG!]" or "")
+    end
+    return dt18_pm.label
+end
 function P.overlay_on()
-    return "ParallelMark 0.5.0-test FL27 | G pass guard "..(freePass and "ON" or "OFF").." | "..(active and on and "ON" or "OFF").." | "..note.." | M marking "..(marking and (#mk[0].pairs.."/"..#mk[1].pairs) or "OFF").." | PgUp on/off  PgDn hook"
+    local dt = poll_dt18_pm()
+    return "ParallelMark 0.5.0-test "..scfg.label.." | G pass guard "..(freePass and "ON" or "OFF").." | "..(active and on and "ON" or "OFF").." | "..note..(dt ~= "" and (" | "..dt) or "").." | M marking "..(marking and (#mk[0].pairs.."/"..#mk[1].pairs) or "OFF").." | PgUp on/off  PgDn hook"
 end
 function P.init(ctx)
-    base=get_base() addr=base+ENV_TABLE.fl27.hook
+    base=get_base() addr=base+scfg.hook
     local ok,ready=pcall(setup)
     if not ok or not ready then logf("FL27 safe reads unavailable") return end
     if io and io.open and ctx.sider_dir then
@@ -1420,12 +1560,15 @@ function P.init(ctx)
         releaseAll("fixture reset")
         forgetMarks()
         reset(true)
+        dt18_pm.logged=false
+        pcall(poll_dt18_pm)
         note=on and "Waiting for play" or "Paused"
     end
     ctx._fl27_ParallelMark_handlers=P
     ctx.register("set_teams",P.set_teams)
     ctx.register("context_reset",P.set_teams)
     apply()
+    pcall(poll_dt18_pm)
 end
 return P
 end
@@ -1438,7 +1581,7 @@ function M.init(ctx)
         return
     end
     local env = detect_env(state.base, ctx and ctx.exe_name)
-    if env=="fl27" then return new_shape().init(ctx) end
+    if env=="fl27" or env=="steam10702" then return new_shape(env_cfg).init(ctx) end
     if not env then
         state.status = "unsupported"
         state.note = "Unrecognized EXE bytes"

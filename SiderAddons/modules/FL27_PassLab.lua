@@ -44,8 +44,47 @@ local function stats()
     local function count(i) return memory.unpack("u32",b:sub(i*4+1,i*4+4)) end
     return string.format("aim auto/pad %d/%d | power auto/pad %d/%d | gauge %d",count(0),count(1),count(3),count(4),count(2))
 end
+local dt18_pl = { logged = false, label = "" }
+local function pl_u64(a)
+    local b = memory.read(a, 8)
+    if not b or #b ~= 8 then return 0 end
+    return tonumber(memory.unpack("u64", b)) or 0
+end
+local function pl_f32(a)
+    local b = memory.read(a, 4)
+    if not b or #b ~= 4 then return nil end
+    return memory.unpack("f", b)
+end
+local function dt18_obj_pl(idx)
+    if idx < 0 or idx >= 234 then return nil end
+    local mgr = pl_u64(base + 0x37f4808)
+    if mgr < 65536 then return nil end
+    local tbl = pl_u64(mgr)
+    if tbl < 65536 then return nil end
+    local ent = pl_u64(tbl + idx * 8)
+    if ent < 65536 then return nil end
+    local obj = pl_u64(ent + 8)
+    if obj < 65536 then return nil end
+    return obj
+end
+local function poll_dt18_pl() do return "" end -- crash test: dt18 readout off
+    local gp = dt18_obj_pl(49) -- player/grounderpass
+    local tp = dt18_obj_pl(61) -- player/throughpass
+    if not gp or not tp then return "" end
+    local mbt = pl_f32(gp + 0x84)
+    local mba = pl_f32(gp + 0x80)
+    local pfm = pl_f32(tp + 0x130)
+    if not mbt or not pfm then return "" end
+    dt18_pl.label = string.format("dt18 mb=%.1f tpM=%.2fs", mbt, pfm)
+    if not dt18_pl.logged then
+        dt18_pl.logged = true
+        report(string.format("Live dt18: grounderpass manualBlendThreshold=%.2f maxAdd=%.2f | throughpass passFrameMargin=%.3fs", mbt, mba or 0, pfm))
+    end
+    return dt18_pl.label
+end
 function M.overlay_on()
-    return "Pass Lab 0.1 | P "..labels[mode].." | "..stats()
+    local dt = poll_dt18_pl()
+    return "Pass Lab 0.1 | P "..labels[mode].." | "..stats()..(dt ~= "" and (" | "..dt) or "")
 end
 function M.key_down(ctx,k)
     if k==0x50 then
@@ -98,11 +137,14 @@ function M.init(ctx)
     -- Keep the handlers reachable through the shared Sider context.
     M.set_teams=function()
         report(M.overlay_on())
+        dt18_pl.logged=false
+        if pcall then pcall(poll_dt18_pl) else poll_dt18_pl() end
         set_mode(3)
         put(p+4,string.rep("\0",20))
     end
     ctx._fl27_PassLab_handlers=M
     ctx.register("set_teams",M.set_teams)
+    if pcall then pcall(poll_dt18_pl) else poll_dt18_pl() end
     report("0.1 Both. P cycles Native, Aim, Power, Both")
 end
 return M

@@ -5,6 +5,7 @@
     "FL27_DfLineCap.lua": [],
     "FL27_KickoffRoutine.lua": ["FL27_KickoffRoutine_teams.txt"],
     "FL27_ParallelMark_0.5.0-test.lua": [],
+    "FL27_DefenderGear.lua": [],
     "FL27_AnalogCarry.lua": [],
     "FL27_CPUCarryLab.lua": [],
     "FL27_PassLab.lua": [],
