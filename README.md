@@ -3,6 +3,7 @@
 Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scripts, and tools for PES 2021 / SP Football Life 2027.
 
 - **Release:** `MOVEMENTPROJECT1.0-ChristmasBuild`
+- **Support & Match Recordings (Discord):** https://discord.gg/7J7ZEMQcJ — get help or submit optional `Fox_MatchRecorder.lua` CSV logs to help improve the AI.
 - **Supported:** SP Football Life 2027 (`FL_2027.exe`) and Steam PES 2021 (`1.07.01` / `1.07.02`).
 - **Planned:** PES 2017 and PES 2019 versions.
 - ## YouTube Gameplay videos and mod updates: [Watch on YouTube](https://www.youtube.com/channel/UC4rm8b_NxoWLgds1Mt7EBFw)
@@ -10,7 +11,7 @@ Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scrip
 
 > **Honest status note:** All 6 bundled modules and LiveCPK assets are **live verified in-game on FL27** with zero Lua errors and the TLSF `0x003FDAC6` / `0x003FE2CD` return-to-menu UAF crashes fixed. Steam PES 2021 offsets are statically verified (runtime testing pending); the 5 FL27-only submodules inside `CarryLab` / `PhysicsLab` are signature-guarded and skip safely on Steam.
 
-## Modules (`SiderAddons/modules/` — 6 files, merged from 13)
+## Modules (`SiderAddons/modules/` — 5 package modules + 1 optional standalone)
 
 | Module | Contents | Steam 1.07.02 | Status |
 |---|---|---|---|
@@ -19,7 +20,7 @@ Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scrip
 | `Fox_KickoffRoutine.lua` + `Fox_KickoffRoutine_teams.txt` | CPU-only corner-flag kickoff routine (`[Ins]`/`[Del]`/`[Home]`/`[End]`) | Dual-build | Live verified on FL27 |
 | `Fox_CarryLab.lua` | `AnalogCarry` 0.4.1 (`[A]`/`[B]`/`[T]`) + `CPUCarryLab` 0.5.0 / AdaptiveCPU (`[K]`/`[J]`/`[L]`/`[F]`/`[G]`) + `DefenderGear` 0.1.0 (`[F7]`/`[F8]`) | DefenderGear dual; others sig-guarded | Live verified on FL27 |
 | `Fox_PhysicsLab.lua` | `BallPhysics` 0.1.0 (`[U]`) + `PassLab` 0.1 (`[P]`) + `ShootLab` 0.1.0 (`[Y]`) + `CameraLab` 0.2.1 (`[V]`) | BallPhysics dual; others sig-guarded | Live verified on FL27 |
-| `Fox_MatchRecorder.lua` | Solo CSV match telemetry recorder | Dual-build | Live verified on FL27 |
+| `Fox_MatchRecorder.lua` *(separate optional download)* | Solo CSV match telemetry recorder — submit logs on [Discord](https://discord.gg/7J7ZEMQcJ) to help improve the AI | Dual-build | Live verified on FL27 |
 
 ## Additional Included Assets
 - **`SiderAddons/livecpk/root/`:** `body_anime_file0..9.mtar` (201-clip missing PES17/18/19 semantic alias pack: 83 lossless raw-spliced PES17 + 118 native PES18/19), `AnimeTable`, `Mbinfo`, `constant_*.bin`, and manual cursor/target textures.
@@ -28,7 +29,7 @@ Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scrip
 
 ## Quick Install / Uninstall
 1. Download and extract **`MOVEMENTPROJECT1.0-ChristmasBuild.zip`** from the GitHub Releases page (or clone this repo).
-2. Double-click **`Install-Mod.bat`** — auto-detects `SiderAddons`, backs up `sider.ini`, copies all 6 modules + `FreeHeartEngine/` + `Fox_KickoffRoutine_teams.txt` + `livecpk/root/` (use `-SkipLiveCPK` to keep your own), verifies SHA-256, and replaces legacy module entries.
+2. Double-click **`Install-Mod.bat`** — auto-detects `SiderAddons`, backs up `sider.ini`, copies all 5 package modules + `FreeHeartEngine/` + `Fox_KickoffRoutine_teams.txt` + `livecpk/root/` (use `-SkipLiveCPK` to keep your own), verifies SHA-256, and replaces legacy module entries.
 3. *(Optional)* Back up your existing save and copy `save/EDIT00000000` to `Documents\SPGAME\Football Life\2027\save\`.
 4. To remove cleanly, double-click **`Uninstall-Mod.bat`**.
 

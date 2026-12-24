@@ -9,8 +9,7 @@ $BundleFiles = @(
     'Fox_FreeHeartBundle.lua',
     'Fox_KickoffRoutine.lua',
     'Fox_CarryLab.lua',
-    'Fox_PhysicsLab.lua',
-    'Fox_MatchRecorder.lua'
+    'Fox_PhysicsLab.lua'
 )
 
 function Find-SiderDir {
