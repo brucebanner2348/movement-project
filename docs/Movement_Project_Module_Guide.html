@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movement Project — Complete Module Guide (24 Dec 2026)</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --accent: #0f766e;
+    --accent-soft: #f0fdfa;
+    --accent-ink: #115e59;
+    --blue: #1d4ed8;
+    --blue-soft: #eff6ff;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --rose: #be123c;
+    --rose-soft: #fff1f2;
+    --slate-soft: #f1f5f9;
+    --code-bg: #f1f5f9;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    font-size: 13.5px;
+  }
+
+  .page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 28px 32px 48px;
+  }
+
+  header.hero {
+    background: linear-gradient(135deg, #0f172a 0%, #115e59 100%);
+    color: #fff;
+    padding: 32px 36px;
+    border-radius: 14px;
+    margin-bottom: 24px;
+  }
+  header.hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #99f6e4;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  header.hero h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 800;
+  }
+  header.hero p {
+    margin: 0;
+    color: #e2e8f0;
+    max-width: 780px;
+    font-size: 14px;
+  }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.14);
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.22);
+  }
+
+  h2 {
+    font-size: 19px;
+    margin: 28px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    color: var(--ink);
+  }
+  h3 {
+    font-size: 15px;
+    margin: 0;
+    color: var(--ink);
+  }
+  p { margin: 6px 0 10px; color: var(--muted); }
+  strong { color: var(--ink); }
+
+  code {
+    font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+    font-size: 12px;
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #0f172a;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .b-active { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid #99f6e4; }
+  .b-blue { background: var(--blue-soft); color: var(--blue); border: 1px solid #bfdbfe; }
+  .b-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+  .b-rose { background: var(--rose-soft); color: var(--rose); border: 1px solid #fecdd3; }
+  .b-slate { background: var(--slate-soft); color: #475569; border: 1px solid #cbd5e1; }
+
+  .meta-line {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: "Cascadia Code", Consolas, monospace;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .subbox {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+  }
+  .subbox .label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .subbox ul {
+    margin: 4px 0 0 16px;
+    padding: 0;
+  }
+  .subbox li { margin-bottom: 3px; color: var(--muted); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 12px;
+    margin-bottom: 18px;
+  }
+  th {
+    background: #0f172a;
+    color: #f8fafc;
+    text-align: left;
+    padding: 8px 10px;
+    font-weight: 600;
+    font-size: 11.5px;
+  }
+  td {
+    padding: 7px 10px;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--muted);
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  .callout {
+    border-left: 4px solid var(--amber);
+    background: var(--amber-soft);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    margin: 12px 0;
+    font-size: 12.5px;
+    color: #78350f;
+    break-inside: avoid;
+  }
+  .callout.info {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+    color: #134e4a;
+  }
+  .callout.danger {
+    border-left-color: var(--rose);
+    background: var(--rose-soft);
+    color: #881337;
+  }
+
+  .arch-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin: 14px 0 20px;
+    break-inside: avoid;
+  }
+
+  .group-label {
+    display: inline-block;
+    margin: 20px 0 10px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  footer {
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @media print {
+    @page { size: A4; margin: 12mm 11mm 12mm 11mm; }
+    body { background: #fff; font-size: 11.5px; }
+    .page { max-width: none; padding: 0; }
+    header.hero { border-radius: 8px; padding: 20px 24px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .card, .callout, .arch-wrap, table, th, .badge, .pill, .group-label, tr:nth-child(even) td {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page-break { page-break-before: always; break-before: page; }
+    h2 { margin-top: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">SP Football Life 2027 · Steam PES 2021 · Sider Lua Stack</div>
+    <h1>Movement Project — Module Guide</h1>
+    <p>Complete reference for what every Sider Lua module in the Movement Project does, how it hooks into the engine, which hotkeys control it, and what changed in the 24 Dec 2026 release.</p>
+    <div class="hero-meta">
+      <span class="pill">14 Active Modules</span>
+      <span class="pill">2 Optional / Parked</span>
+      <span class="pill">Updated 24 Dec 2026</span>
+      <span class="pill">Zero Disk EXE Edits</span>
+    </div>
+  </header>
+
+  <div class="callout info">
+    <strong>Safe by design:</strong> Every module patches memory strictly at runtime using signature-guarded codecaves and leaves <code>FL_2027.exe</code> / <code>PES2021.exe</code> untouched on disk. Steam PES 2021 offsets are statically verified against <code>1.07.01</code> / <code>1.07.02</code>, with runtime testing still pending on Steam.
+  </div>
+
+  <h2>1. Architecture &amp; How Modules Work Together</h2>
+  <p>The stack splits into five cooperating layers: <strong>engine timing</strong>, <strong>team tactics &amp; AI brain</strong>, <strong>defensive shape &amp; set pieces</strong>, <strong>ball carrying / passing / physics</strong>, and <strong>camera / telemetry</strong>. Only one data link runs between Lua modules via Sider's shared <code>ctx</code> table: <code>Fox_AdaptiveCPU.lua</code> publishes <code>ctx.fox_adapt</code>, which is read by both <code>FreeHeartEngine_Organic.lua</code> (to adapt <code>CpuLevel</code> rows) and <code>Fox_CPUCarryLab.lua</code> (to adapt <code>HoldScan</code>). FHE also publishes <code>ctx.fox_cpu_info</code>.</p>
+
+  <div class="arch-wrap">
+    <svg viewBox="0 0 980 230" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+      <rect x="6" y="10" width="176" height="206" rx="10" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5"/>
+      <text x="94" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">TIMING &amp; CORE</text>
+      <rect x="18" y="46" width="152" height="44" rx="6" fill="#fff" stroke="#99f6e4"/>
+      <text x="94" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">PrecisionUnlocker 2.2</text>
+      <text x="94" y="80" text-anchor="middle" font-size="9.5" fill="#475569">60 Hz cam + cmd poll</text>
+      <rect x="18" y="102" width="152" height="48" rx="6" fill="#fff" stroke="#99f6e4"/>
+      <text x="94" y="122" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">MatchRecorder 1.2</text>
+      <text x="94" y="137" text-anchor="middle" font-size="9.5" fill="#475569">Read-only CSV telemetry</text>
+      <rect x="18" y="162" width="152" height="42" rx="6" fill="#fff" stroke="#99f6e4"/>
+      <text x="94" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">CameraLab 0.2.1</text>
+      <text x="94" y="194" text-anchor="middle" font-size="9.5" fill="#475569">Broadcast FOV + pan [V]</text>
+
+      <rect x="198" y="10" width="212" height="206" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+      <text x="304" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">AI BRAIN &amp; ADAPTATION</text>
+      <rect x="212" y="46" width="184" height="58" rx="6" fill="#fff" stroke="#bfdbfe"/>
+      <text x="304" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Fox_AdaptiveCPU 0.1.0</text>
+      <text x="304" y="81" text-anchor="middle" font-size="9.5" fill="#475569">Reads pressure, wings, runs</text>
+      <text x="304" y="94" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4ed8">publishes ctx.fox_adapt</text>
+      <rect x="212" y="128" width="184" height="74" rx="6" fill="#fff" stroke="#bfdbfe"/>
+      <text x="304" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">FreeHeartEngine 3.7.3-test</text>
+      <text x="304" y="163" text-anchor="middle" font-size="9.5" fill="#475569">Mentality, P1/P3, CpuLevel</text>
+      <text x="304" y="177" text-anchor="middle" font-size="9.5" fill="#475569">Forward pass, shoot, Legend 6</text>
+      <text x="304" y="191" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">context_reset guarded</text>
+      <line x1="304" y1="104" x2="304" y2="128" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="426" y="10" width="248" height="206" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+      <text x="550" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">DEFENSE &amp; SET PIECES</text>
+      <rect x="440" y="46" width="220" height="36" rx="6" fill="#fff" stroke="#fde68a"/>
+      <text x="550" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">DfLineCap 0.4-test (back-line cap)</text>
+      <rect x="440" y="90" width="220" height="36" rx="6" fill="#fff" stroke="#fde68a"/>
+      <text x="550" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">KickoffRoutine 0.3.3-test (PSG)</text>
+      <rect x="440" y="134" width="220" height="36" rx="6" fill="#fff" stroke="#fde68a"/>
+      <text x="550" y="156" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">ParallelMark 0.5.0-test (shape)</text>
+      <rect x="440" y="178" width="220" height="30" rx="6" fill="#fff" stroke="#fde68a"/>
+      <text x="550" y="197" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">DefenderGear 0.1.0 (1&#x2192;2&#x2192;3&#x2192;4)</text>
+
+      <rect x="690" y="10" width="284" height="206" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="832" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">CARRY, PASSING &amp; PHYSICS</text>
+      <rect x="704" y="46" width="256" height="36" rx="6" fill="#fff" stroke="#cbd5e1"/>
+      <text x="832" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">AnalogCarry 0.4.1 (Blend CLASSIC)</text>
+      <rect x="704" y="90" width="256" height="36" rx="6" fill="#fff" stroke="#cbd5e1"/>
+      <text x="832" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">CPUCarryLab 0.4.1 (HoldScan/Turn)</text>
+      <rect x="704" y="134" width="124" height="36" rx="6" fill="#fff" stroke="#cbd5e1"/>
+      <text x="766" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">PassLab 0.1 [P]</text>
+      <rect x="836" y="134" width="124" height="36" rx="6" fill="#fff" stroke="#cbd5e1"/>
+      <text x="898" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">ShootLab 0.1 [Y]</text>
+      <rect x="704" y="178" width="256" height="30" rx="6" fill="#fff" stroke="#cbd5e1"/>
+      <text x="832" y="197" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">BallPhysics 0.1.0 (Aero + Roll [U])</text>
+
+      <path d="M 396 75 C 510 75, 590 108, 704 108" fill="none" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1d4ed8"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h2>2. Quick-Reference Matrix &amp; Hotkeys</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:28%">Module</th>
+        <th style="width:11%">Version</th>
+        <th style="width:13%">SHA-256 (12)</th>
+        <th style="width:11%">sider.ini</th>
+        <th style="width:37%">Hotkeys &amp; Primary Role</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>FoxEngine_PrecisionUnlocker.lua</code></td><td>2.2</td><td><code>59CE7ED964FD</code></td><td>Active</td><td>No hotkeys · 60 Hz camera node + command polling</td></tr>
+      <tr><td><code>FreeHeartEngine_Organic.lua</code></td><td>3.7.3-test</td><td><code>639CB3D33AAE</code></td><td>Active</td><td><code>[2]</code> audit · <code>[3]</code> CpuLevel · <code>[4]</code> dynamics · <code>[5]</code> P3 · <code>[6]</code> preset · <code>[8]</code> mentality · <code>[9]</code> panel · <code>[0]</code> duel · <code>[R]</code> receiver</td></tr>
+      <tr><td><code>Fox_AdaptiveCPU.lua</code></td><td>0.1.0</td><td><code>7A76772DE4BE</code></td><td>Active</td><td><code>[F]</code> ON/OFF · <code>[G]</code> outside-box tackle · publishes <code>ctx.fox_adapt</code></td></tr>
+      <tr><td><code>Fox_DfLineCap.lua</code></td><td>0.4-test</td><td><code>21B7EFB5D2A8</code></td><td>Active</td><td><code>[F10]</code> cycle cap · <code>[F11]</code> native</td></tr>
+      <tr><td><code>Fox_KickoffRoutine.lua</code></td><td>0.3.3-test</td><td><code>B607E7173B74</code></td><td>Active</td><td><code>[Ins]</code> ON/OFF · <code>[Del]</code> hook/unhook · <code>[Home]</code> reload · <code>[End]</code> power</td></tr>
+      <tr><td><code>Fox_ParallelMark_0.5.0-test.lua</code></td><td>0.2.0 / 0.4.0</td><td><code>27FC34FA32FC</code></td><td>Active</td><td><code>[PgUp]</code> ON/OFF · <code>[PgDn]</code> hook/unhook · <code>[G]</code> pass guard</td></tr>
+      <tr><td><code>Fox_DefenderGear.lua</code></td><td>0.1.0</td><td><code>9FEBCCAB4BED</code></td><td>Active</td><td>No hotkeys · sequential 1→2→3→4 defender gears</td></tr>
+      <tr><td><code>Fox_AnalogCarry.lua</code></td><td>0.4.1</td><td><code>1C58503B7051</code></td><td>Active</td><td><code>[A]</code> carry · <code>[B]</code> Blend (<strong>CLASSIC</strong> default) · <code>[T]</code> reception</td></tr>
+      <tr><td><code>Fox_CPUCarryLab.lua</code></td><td>0.4.1</td><td><code>9E08EAF0DCA7</code></td><td>Active</td><td><code>[K]</code> carry · <code>[J]</code> HoldScan · <code>[L]</code> ST+SG / ST / OFF</td></tr>
+      <tr><td><code>Fox_PassLab.lua</code></td><td>0.1</td><td><code>976AE28201D4</code></td><td>Active</td><td><code>[P]</code> cycles ground pass mode (Both / Native / Aim / Power)</td></tr>
+      <tr><td><code>Fox_BallPhysics.lua</code></td><td>0.1.0</td><td><code>CD6FAAACDBBD</code></td><td>Active</td><td><code>[U]</code> cycles FULL (Aero+Roll) / AERO / OFF</td></tr>
+      <tr><td><code>Fox_ShootLab.lua</code></td><td>0.1.0</td><td><code>1F0B6340BFA4</code></td><td>Active</td><td><code>[Y]</code> toggles skill-gap + 9°–40° envelope + 0.55× post margin</td></tr>
+      <tr><td><code>Fox_CameraLab.lua</code></td><td>0.2.1</td><td><code>F2CC6AA10845</code></td><td>Active</td><td><code>[V]</code> cycles TV-PRO / TV-WIDE / CRISP / STOCK</td></tr>
+      <tr><td><code>Fox_MatchRecorder.lua</code></td><td>1.2</td><td><code>DC2908B05D08</code></td><td>Active</td><td>No hotkeys · read-only CSV match recorder</td></tr>
+      <tr><td><code>Fox_PassGuide.lua</code></td><td>0.1</td><td><code>23ADEE67D4A4</code></td><td>Off</td><td><code>[G]</code> render gate · <code>[H]</code> Pad 0 directional guide</td></tr>
+      <tr><td><code>FoxLocomotion_Fluidity.lua</code></td><td>2.0</td><td><code>CD434799CBF2</code></td><td>Parked</td><td>Legacy float/blend module (superseded by <code>AnalogCarry</code>)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <strong>24 Dec 2026 Critical Fixes:</strong>
+    (1) <code>FreeHeartEngine_Organic.lua</code> now registers <code>context_reset</code>, guards <code>H.put</code>/<code>H.publish35</code>/<code>H.applyPlayRows</code> with <code>in_active_match</code> and <code>1 &lt;= match_period &lt; 3</code>, and uses no-write teardown on menu exit. Note that it still prints <code>3.7.3-test</code> — verify <code>Registered for "context_reset" event</code> in <code>sider.log</code>.
+    (2) <code>Fox_CameraLab.lua</code> <code>0.2.1</code> fixes the Stadium camera crash at <code>FL_2027.exe+0x8A5B1A</code> by rebasing <code>bc_fov</code> from <code>0x8A5B0D</code> to <code>0x8A5B08</code>.
+    (3) <code>Fox_AnalogCarry.lua</code> now defaults to <strong>CLASSIC</strong> blend mode (<code>blend_mode = 2</code>).
+  </div>
+
+  <div class="page-break"></div>
+  <h2>3. Detailed Module-by-Module Guide</h2>
+
+  <div class="group-label">Group A · Engine Timing &amp; Core AI Brain</div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>FoxEngine_PrecisionUnlocker.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v2.2</span></div>
+      <div class="meta-line">59CE7ED964FD · 8,676 B · No hotkeys</div>
+    </div>
+    <p>Removes internal 30 Hz throttles in the camera node update and match command polling paths so gameplay inputs and camera updates run at a full, consistent 60 Hz. The 66 older display-only float-format patches were removed in v2.2 to preserve native UI number formatting.</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">What it patches</div><ul>
+        <li>Wide camera 60 Hz node lock (<code>0x11A50C0</code>).</li>
+        <li>Match command buffering unthrottle (<code>0x11A515B</code>).</li>
+        <li>Match command 60 Hz direct poll (<code>0x11A51F4</code>).</li>
+      </ul></div>
+      <div class="subbox"><div class="label">Usage &amp; notes</div><ul>
+        <li>Set-and-forget; shows active status in the Sider overlay.</li>
+        <li>Safe alongside every other module in the stack.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>FreeHeartEngine_Organic.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">3.7.3-test</span></div>
+      <div class="meta-line">639CB3D33AAE · 133,727 B · FL27 + Steam</div>
+    </div>
+    <p>The flagship CPU tactical and mentality engine. Pairs with <code>FreeHeartEngine/teams.txt</code> (806 teams), <code>presets.txt</code> (743 paired EDIT profiles), and your matching <code>EDIT00000000</code> save to drive realistic per-team CPU mentality (Attack/Defence levels), preset switching (P1/P3), dynamic 34-row <code>CpuLevel</code> tuning, forward-pass lane checks, selective shooting gates, Legend AI level-6 unlock, and divide-by-zero immunity.</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">Key subsystems</div><ul>
+        <li><strong>Mentality &amp; P1/P3:</strong> Writes only validated CPU team slots during active play, with cooldown &amp; write cap (8/side) to stop thrashing.</li>
+        <li><strong>CpuLevel table:</strong> Adjusts 6 numeric rows using team tactics + <code>ctx.fox_adapt</code> (desperation, press/wing reaction).</li>
+        <li><strong>Pass/Shoot/Legend:</strong> Forward pass 2.5/6/9 + 4.5 inner radius, receiver screen (4/4), selective <code>ThinkUnitShoot</code> (6/6), Legend slot 6 relay, DivZero codecave.</li>
+        <li><strong>Duel Neutralizer:</strong> Organic duel physics toggle (<code>[0]</code>).</li>
+      </ul></div>
+      <div class="subbox"><div class="label">Hotkeys &amp; safety</div><ul>
+        <li><code>[9]</code> overlay panel · <code>[2]</code> audit · <code>[3]</code> CpuLevel · <code>[4]</code> dynamics</li>
+        <li><code>[5]</code> CPU P3 test · <code>[6]</code> preset control · <code>[8]</code> mentality · <code>[0]</code> duel · <code>[R]</code> receiver checks</li>
+        <li><strong>24 Dec fix:</strong> Added <code>context_reset</code> + <code>in_active_match</code>/<code>match_period</code> guards + no-write teardown.</li>
+        <li>Do <strong>not</strong> run alongside Bjama82's Dynamic Tactics/Mentality scripts.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_AdaptiveCPU.lua</h3><span class="badge b-active">Active</span><span class="badge b-amber">Known Bug</span></div>
+      <div class="meta-line">7A76772DE4BE · 21,043 B · FL27 + Steam</div>
+    </div>
+    <p>Read-only live match observer that reads player/ball positions and tactical tendencies, computes smooth adaptive signals (pressing intensity, trap, wing bias, tempo, danger runs, swarm count, desperation, ruggedness, technique), and publishes them to <code>ctx.fox_adapt</code>. Also includes optional <code>tackle.o</code> modulation strictly outside the penalty box (<code>|x| &gt; 17.5 m</code>) when a rugged CPU team faces heavy pressure.</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">Hotkeys &amp; consumers</div><ul>
+        <li><code>[F]</code> Adaptive CPU ON/OFF · <code>[G]</code> outside-box tackle modulation ON/OFF.</li>
+        <li>Consumed by <code>FreeHeartEngine_Organic.lua</code> (<code>CpuLevel</code>) and <code>Fox_CPUCarryLab.lua</code> (<code>HoldScan</code>).</li>
+      </ul></div>
+      <div class="subbox"><div class="label">Known issue (24 Dec)</div><ul>
+        <li>Line 412: <code>local ux, uz = pm and vec(pm + 0x55C)</code> truncates <code>vec()</code>'s multiple return values to 1, leaving <code>uz == nil</code> and logging an error at line 415 while the user owns the ball. Fix: assign <code>ux, uz</code> without <code>and</code>.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="group-label">Group B · Defensive Shape, Marking &amp; Set Pieces</div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_DfLineCap.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">0.4-test</span></div>
+      <div class="meta-line">21B7EFB5D2A8 · 16,757 B · FL27 + Steam</div>
+    </div>
+    <p>Hooks both <code>CalcDfTargetLineX</code> upper-clamp sites (<code>0x5FA446</code> and <code>0x5FBBCA</code>) via dedicated codecaves to cap how deep or high the AI defensive line can drift. Useful for keeping back fours compact or preventing unrealistic deep sitting.</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">Hotkeys</div><ul>
+        <li><code>[F10]</code> cycles defensive line cap offset.</li>
+        <li><code>[F11]</code> restores native engine clamp immediately.</li>
+      </ul></div>
+      <div class="subbox"><div class="label">Design</div><ul>
+        <li>Leaves executable, <code>dt18</code>, and FHE untouched; pure guarded codecaves.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_KickoffRoutine.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">0.3.3-test</span></div>
+      <div class="meta-line">B607E7173B74 · 38,031 B · + Fox_KickoffRoutine_teams.txt</div>
+    </div>
+    <p>Implements a CPU-only PSG-style kickoff routine: after kickoff touch 1, the second player drives a long ball toward the opponent's corner flag while 4 forward/midfield teammates immediately press near that corner zone. Triggered only for teams listed in <code>Fox_KickoffRoutine_teams.txt</code> (default: PSG, Lyon, France, Morocco, USA).</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">Hotkeys</div><ul>
+        <li><code>[Ins]</code> enable/pause · <code>[Del]</code> unhook/re-hook.</li>
+        <li><code>[Home]</code> reload team list · <code>[End]</code> cycle launch power.</li>
+      </ul></div>
+      <div class="subbox"><div class="label">Safety</div><ul>
+        <li><code>restore_press_marks()</code> re-validates live <code>MatchManager</code> and <code>TeamContext</code> before restoring 44 bytes on exit/break (prevents arena UAF crashes on return to menu).</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_ParallelMark_0.5.0-test.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">FL27 0.4.0 / Steam 0.2</span></div>
+      <div class="meta-line">27FC34FA32FC · 67,284 B · FL27 + Steam</div>
+    </div>
+    <p>Shapes off-ball defending by adding a pass-lane guard, local pressure spacing, loose-ball counter tracking, CB cover support, and distant-defender smoothing so defenders hold a coherent block instead of ball-watching or collapsing into a clump.</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">Hotkeys</div><ul>
+        <li><code>[PgUp]</code> enable/pause (clears GPU targets when paused).</li>
+        <li><code>[PgDn]</code> restore/reapply hooks · <code>[G]</code> toggles pass guard.</li>
+      </ul></div>
+      <div class="subbox"><div class="label">Notes</div><ul>
+        <li>Steam retains the <code>0.2</code> compatibility path (no verified stamina offset yet).</li>
+        <li>Source reference lives under <code>tools/Shape38/</code>.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_DefenderGear.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v0.1.0</span></div>
+      <div class="meta-line">9FEBCCAB4BED · 20,097 B · No hotkeys</div>
+    </div>
+    <p>Sequential movement-gear governor for off-ball defenders. Instead of snapping instantly from standstill to sprint, it enforces smooth <code>1 → 2 → 3 → 4 → 3 → 2 → 1</code> gear transitions based on target lead distance so <code>FL_2027.exe</code> plays real Walk → Jog → Run → Dash animations with dramatically less foot sliding.</p>
+  </div>
+
+  <div class="page-break"></div>
+  <div class="group-label">Group C · Ball Carrying, Passing, Shooting &amp; Physics</div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_AnalogCarry.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v0.4.1</span></div>
+      <div class="meta-line">1C58503B7051 · 29,821 B · XInput Slot 0</div>
+    </div>
+    <p>Gives human dribbling true 6-gear manual left-stick control (with a <code>0.52</code> minimum floor), directional first-touch reception bias, push/release pacing, and a 3-mode animation blend hook at <code>0x141AEEE05</code> (<code>OFF</code> / <code>HYBRID</code> 0.60L+0.40S / <code>CLASSIC</code>). Replaces the parked <code>FoxLocomotion_Fluidity.lua</code> blend hook.</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">Hotkeys</div><ul>
+        <li><code>[A]</code> toggle Analog Carry ON/OFF.</li>
+        <li><code>[B]</code> cycle Blend mode: <strong><code>CLASSIC</code> (new 24 Dec default)</strong> → <code>OFF</code> → <code>HYBRID</code>.</li>
+        <li><code>[T]</code> toggle directional first-touch reception input.</li>
+      </ul></div>
+      <div class="subbox"><div class="label">Notes</div><ul>
+        <li>Designed for single human on XInput slot 0.</li>
+        <li><code>blend_data+12</code> is explicitly written to <code>2</code> (<code>CLASSIC</code>) on init.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_CPUCarryLab.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v0.4.1</span></div>
+      <div class="meta-line">9E08EAF0DCA7 · 22,885 B · FL27</div>
+    </div>
+    <p>Gives CPU ball-carriers more believable dribbling and body movement. Combines body-fake/burst control with three disjoint hooks at <code>0x2130D12</code>: <strong>HoldScan</strong> (pauses to scan when safe, aware of <code>ctx.fox_adapt</code>), <strong>SlowTurn</strong> (steps gear down before sharp cuts), and <strong>SeqGear</strong> (caps upward shifts to +1 gear per 10 ticks).</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">Hotkeys</div><ul>
+        <li><code>[K]</code> cycle CPU carry mode · <code>[J]</code> toggle HoldScan.</li>
+        <li><code>[L]</code> cycles <code>ST+SG</code> → <code>ST</code> → <code>OFF</code>.</li>
+      </ul></div>
+      <div class="subbox"><div class="label">Integration</div><ul>
+        <li>Reads <code>ctx.fox_adapt</code> from <code>Fox_AdaptiveCPU.lua</code> for pressure-aware holding.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_PassLab.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v0.1</span></div>
+      <div class="meta-line">976AE28201D4 · 10,322 B · FL27</div>
+    </div>
+    <p>A/B comparison module for assisted ground passing on both teams. Adjusts pass aim and power independently without touching <code>ball.o</code> or ball integration. Full notes and assembly live in <code>tools/PassLab/</code>.</p>
+    <div class="subbox" style="margin-top:6px"><div class="label">Hotkey</div><code>[P]</code> cycles <code>Both</code> → <code>Native</code> → <code>Aim</code> → <code>Power</code> and logs comparison counters.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_BallPhysics.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v0.1.0</span></div>
+      <div class="meta-line">CD6FAAACDBBD · 15,575 B · FL27 + Steam</div>
+    </div>
+    <p>Replaces harsh stepped ball flight with smooth dynamic aerodynamic drag, smoother knuckle/dip behavior, and dual-regime turf rolling friction so driven shots, crosses, and low grass passes decelerate naturally. Zero <code>.rdata</code> edits.</p>
+    <div class="subbox" style="margin-top:6px"><div class="label">Hotkey</div><code>[U]</code> cycles <code>FULL</code> (Aero+Roll) → <code>AERO</code> only → <code>OFF</code> (Stock).</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_ShootLab.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v0.1.0</span></div>
+      <div class="meta-line">1F0B6340BFA4 · 7,017 B · FL27</div>
+    </div>
+    <p>Widens the gap between elite finishers and average players while making ball trajectories more varied. Applies three guarded hooks with exact original-byte rollback: (1) convex Finishing skill-gap curve (<code>t^1.5</code> via <code>sqrtss</code> at <code>0x815CF5</code>), (2) wider driven-low vs rising launch angle envelope (<code>9°–40°</code> vs stock <code>20°–35°</code> at <code>0x815A47</code>), and (3) tighter post/crossbar ball-radius safety margins (<code>0.55×</code> at <code>0x8ABCB6</code> / <code>0x8ABCEE</code>).</p>
+    <div class="subbox" style="margin-top:6px"><div class="label">Hotkey</div><code>[Y]</code> toggles all three shooting patches ON/OFF live.</div>
+  </div>
+
+  <div class="group-label">Group D · Camera, Telemetry &amp; Optional / Parked Modules</div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_CameraLab.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v0.2.1</span></div>
+      <div class="meta-line">F2CC6AA10845 · 9,649 B · FL27</div>
+    </div>
+    <p>Broadcast &amp; Live Broadcast camera tuning, fully disjoint from <code>camera.lua</code> (FanView and DynWide untouched). Hooks the mode-3 FOV/distance clamp, scales the private Broadcast pan/follow damping table (<code>0x1434A00C0</code>, 5 rows × <code>0x58</code>), and tunes possession-flip blend duration and loose-ball hold timer.</p>
+    <div class="grid-2">
+      <div class="subbox"><div class="label">Hotkey &amp; profiles</div><ul>
+        <li><code>[V]</code> cycles <strong>TV-PRO</strong> (66.5°, pan ×1.28) → <strong>TV-WIDE</strong> (69.0°, ×1.42) → <strong>CRISP</strong> (65.0°, ×1.55) → <strong>STOCK</strong> (63.0°, ×1.00).</li>
+      </ul></div>
+      <div class="subbox"><div class="label">24 Dec fix (v0.2.1)</div><ul>
+        <li>Rebased <code>bc_fov</code> from <code>0x8A5B0D</code> (17B) to <strong><code>0x8A5B08</code> (18B)</strong>, preserving the <code>jne 0x8A5B1A</code> target and eliminating the Stadium camera crash.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_MatchRecorder.lua</h3><span class="badge b-active">Active</span><span class="badge b-blue">v1.2</span></div>
+      <div class="meta-line">DC2908B05D08 · 13,456 B · Read-only</div>
+    </div>
+    <p>Standalone zero-write CSV match recorder. Captures player coordinates, ball position, roles, and tactical transitions every 6 frames (every 2 frames during stoppages) for offline analysis and regression checks. Configure tracks directly in the <code>cfg</code> table at the top of the file.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>Fox_PassGuide.lua</h3><span class="badge b-slate">Commented Out</span><span class="badge b-amber">Prototype</span></div>
+      <div class="meta-line">23ADEE67D4A4 · 6,931 B · FL27</div>
+    </div>
+    <p>Option-A prototype enabling eFootball-style native <code>d2_manual_cursor</code> / <code>d2_manual_pass</code> / <code>d2_target</code> visual guides via a guard patch on <code>0x20CB491</code> and optional Pad 0 guide flag (<code>CursorMgr+0x68+7</code>). Pairs with LiveCPK FTEX textures. Hotkeys: <code>[G]</code> render gate, <code>[H]</code> Pad 0 flag (note: <code>[G]</code> overlaps <code>AdaptiveCPU</code> and <code>ParallelMark</code> if enabled together).</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><h3>FoxLocomotion_Fluidity.lua</h3><span class="badge b-slate">Parked</span><span class="badge b-slate">v2.0</span></div>
+      <div class="meta-line">CD434799CBF2 · 120,316 B · + fox_locomotion.txt</div>
+    </div>
+    <p>Legacy standalone locomotion float-matrix and blend hook. Kept commented out in <code>sider.ini</code> for historical reference and rollback — its animation blend hook was migrated into <code>Fox_AnalogCarry.lua</code> (now defaulting to <code>CLASSIC</code>).</p>
+  </div>
+
+  <h2>4. Companion Assets, Tools &amp; Troubleshooting</h2>
+  <div class="grid-2">
+    <div class="subbox">
+      <div class="label">Companion Tools &amp; LiveCPK</div>
+      <ul>
+        <li><strong>LiveCPK Animation Mod:</strong> 16 files (<code>29.78 MB</code>) under <code>SiderAddons/livecpk/root/</code> (10 body MTARs + anime/blend tables).</li>
+        <li><strong><code>tools/FHE_Edit_Tactics_Sync/</code>:</strong> Python GUI/CLI syncing real-world tactics from the public ESPN Soccer API into <code>EDIT00000000</code> and exporting <code>teams.txt</code>/<code>presets.txt</code>.</li>
+        <li><strong><code>tools/PassLab/</code>, <code>Receiver373/</code>, <code>Shape38/</code>:</strong> ASM sources, offline tests, and technical notes.</li>
+      </ul>
+    </div>
+    <div class="subbox">
+      <div class="label">Tester &amp; Crash Checklist</div>
+      <ul>
+        <li>After replacing <code>FreeHeartEngine_Organic.lua</code>, confirm <code>sider.log</code> prints <code>Registered for "context_reset" event</code> under it.</li>
+        <li>Always grab <code>sider.log</code> <strong>before</strong> relaunching (Sider overwrites it each run).</li>
+        <li>For crashes, pull Windows Event Viewer → Application → Event ID <code>1000</code> (faulting module, exception code, fault offset).</li>
+        <li>Full relaunch required after editing any codecave module (do not hot-reload).</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <span>Movement Project · SP Football Life 2027 &amp; Steam PES 2021</span>
+    <span>Generated 24 Dec 2026 · Modules synced from live <code>SiderAddons/modules/</code></span>
+  </footer>
+
+</div>
+</body>
+</html>

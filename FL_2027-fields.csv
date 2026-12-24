@@ -1,0 +1,248 @@
+Function RVA,Key path,Field offset,Bytes,Key RVAs
+0x1e61ab0,decideTiming.moveSec,0x8,4,2b4eb58 / 2b4eb68
+0x1e61ab0,decideTiming.pes15TestDecideTiming.enable,0xc,1,2b4eb70 / 2b4eb80 / 2b4eb98
+0x1e61ab0,decideTiming.pes15TestDecideTiming.maxSec,0x10,4,2b4eba0 / 2b4ebb0 / 2b4ebc8
+0x1e61ab0,decideTiming.pes15TestDecideTiming.minSec,0x14,4,2b4ebd0 / 2b4ebe0 / 2b4ebf8
+0x1e61ab0,decideTiming.stopSec,0x18,4,2b4ec00 / 2b4ec10
+0x1e61ab0,highballEnable,0x1c,1,2b4ec18
+0x1e61ab0,moveContact.firstAttackEnd.enable,0x20,1,2b4ec28 / 2b4ec38 / 2b4ec48
+0x1e61ab0,moveContact.firstAttackEnd.paraDiff,0x24,4,2b4ec50 / 2b4ec60 / 2b4ec70
+0x1e61ab0,moveContact.pes15TestMoveContact.calcType,0x28,4,2b4ec88 / 2b4ec98 / 2b4ecb0
+0x1e61ab0,moveContact.pes15TestMoveContact.defenceIdealRot.margin,0x2c,4,2b4ecc8 / 2b4ecd8 / 2b4ecf0 / 2b4ec7c
+0x1e61ab0,moveContact.pes15TestMoveContact.defenceIdealRot.max,0x30,4,2b4ed00 / 2b4ed10 / 2b4ed28 / 2b4ec34
+0x1e61ab0,moveContact.pes15TestMoveContact.defenceIdealRot.min,0x34,4,2b4ed38 / 2b4ed48 / 2b4ed60 / 2b4ec5c
+0x1e61ab0,moveContact.pes15TestMoveContact.defenceIdealRot.paraDown,0x38,4,2b4ed70 / 2b4ed80 / 2b4ed98 / 2b4eda8
+0x1e61ab0,moveContact.pes15TestMoveContact.dropOut.enable,0x3c,1,2b4edc0 / 2b4edd0 / 2b4ede8 / 2b4ecbc
+0x1e61ab0,moveContact.pes15TestMoveContact.dropOut.minSec,0x40,4,2b4edf0 / 2b4ee00 / 2b4ee18 / 2b4edb4
+0x1e61ab0,moveContact.pes15TestMoveContact.enable,0x44,1,2b4ee20 / 2b4ee30 / 2b4ee48
+0x1e61ab0,moveContact.pes15TestMoveContact.neutralEnd,0x45,1,2b4ee50 / 2b4ee60 / 2b4ee78
+0x1e61ab0,moveContact.pes15TestMoveContact.speedDiff.paraDown,0x48,4,2b4ee88 / 2b4ee98 / 2b4eeb0 / 2b4eec0
+0x1e61ab0,moveContact.pes15TestMoveContact.speedDiff.value,0x4c,4,2b4eed8 / 2b4eee8 / 2b4ef00 / 2b4eecc
+0x1e61ab0,moveContact.pes15TestMoveContact.tackleResultSetAnime,0x50,1,2b4ef10 / 2b4ef20 / 2b4ef38
+0x1e61ab0,moveEnable,0x54,1,2b4ef50
+0x1e61ab0,protectAuto1,0x55,1,2b4ef60
+0x1e61ab0,protectAuto2,0x56,1,2b4ef70
+0x1e61ab0,protectAuto3,0x57,1,2b4ef80
+0x1e61ab0,protectAuto4,0x58,1,2b4ef90
+0x1e61ab0,protectAuto5,0x59,1,2b4efa0
+0x1e61ab0,protectButton,0x5a,1,2b4efb0
+0x1e61ab0,protectDribbleTouchNum,0x5c,4,2b4efc0
+0x1e61ab0,stamina.effect,0x60,4,2b4efd8 / 2b4efe0
+0x1e61ab0,stamina.max,0x64,4,2b4efe8 / 2b4ec84
+0x1e61ab0,stamina.min,0x68,4,2b4eff0 / 2b4ec94
+0x1e61ab0,stopContact.keepBodyAngleSub,0x6c,4,2b4eff8 / 2b4f008
+0x1e61ab0,stopContact.myGoalAngleEnable,0x70,1,2b4f020 / 2b4f030
+0x1e61ab0,stopEnable,0x74,1,2b4f048
+0x1e681c0,afterCollision.hitAfterFrame,0x8,4,2b51b18 / 2b51b28
+0x1e681c0,afterCollision.noHit.foot,0xc,1,2b51b38 / 2b51b48 / 2b51b50
+0x1e681c0,afterCollision.noHit.reg,0xd,1,2b51b58 / 2b51b68 / 2b51b70
+0x1e681c0,afterCollision.noHit.thigh,0xe,1,2b51b78 / 2b51b88 / 2b51b90
+0x1e681c0,animeBlend.changeAnimeBlendRate,0x10,4,2b51b98 / 2b51ba8
+0x1e681c0,animeBlend.defaultBlendRate,0x14,4,2b51bc0 / 2b51bd0
+0x1e681c0,animeBlend.use,0x18,1,2b51bf0 / 2b51b74
+0x1e681c0,animeCancelFrame.hitFrameBase,0x1c,1,2b51c00 / 2b51c20
+0x1e681c0,animeCancelFrame.kickAddTime,0x20,4,2b51c30 / 2b51c50
+0x1e681c0,animeCancelFrame.otherAddTime,0x24,4,2b51c60 / 2b51c80
+0x1e681c0,animeCancelFrame.use,0x28,1,2b51c90 / 2b51ba4
+0x1e681c0,autoR2.checkEnemyFutureFrame,0x2c,4,2b51be4 / 2b51cb0
+0x1e681c0,autoR2.checkSectorDist,0x30,4,2b51c14 / 2b51cc8
+0x1e681c0,autoR2.checkSectorWidth,0x34,4,2b51c44 / 2b51cd8
+0x1e681c0,ballControlRate,0x38,4,2b51d00
+0x1e681c0,ballControlWeekFootDownLimit,0x3c,4,2b51d10
+0x1e681c0,ballForceDirect.blendStartAfterFrame,0x40,4,2b51d30 / 2b51d40
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Dash_Dash,0x44,4,2b51d58 / 2b51d68 / 2b51d78
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Dash_Idle,0x48,4,2b51d90 / 2b51da0 / 2b51db0
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Dash_Run,0x4c,4,2b51dc8 / 2b51dd8 / 2b51de8
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Idle_Dash,0x50,4,2b51e00 / 2b51e10 / 2b51e20
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Idle_Idle,0x54,4,2b51e38 / 2b51e48 / 2b51e58
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Idle_Run,0x58,4,2b51e70 / 2b51e80 / 2b51e90
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Run_Idle,0x5c,4,2b51ea8 / 2b51eb8 / 2b51ec8
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Run_Run,0x60,4,2b51ee0 / 2b51ef0 / 2b51f00
+0x1e681c0,ballForceDirect.blendStartFrame.offsetPos_Run_dash,0x64,4,2b51f20 / 2b51f30 / 2b51f40
+0x1e681c0,ballForceDirect.blendStartSpeed.burst,0x68,4,2b51f58 / 2b51f68 / 2b51c74
+0x1e681c0,ballForceDirect.blendStartSpeed.dashOfRun,0x6c,4,2b51f78 / 2b51f88 / 2b51f98
+0x1e681c0,ballForceDirect.blendStartSpeed.speed_0,0x70,4,2b51fb0 / 2b51fc0 / 2b51fd0
+0x1e681c0,ballForceDirect.blendStartSpeed.speed_15,0x74,4,2b51fd8 / 2b51fe8 / 2b51ff8
+0x1e681c0,ballForceDirect.blendStartSpeed.speed_28,0x78,4,2b52008 / 2b52018 / 2b52028
+0x1e681c0,ballForceDirect.blendStartSpeed.use,0x7c,1,2b52038 / 2b52048 / 2b51bcc
+0x1e681c0,ballForceDirect.burstSetting.max,0x80,4,2b52058 / 2b52068 / 2b51bec
+0x1e681c0,ballForceDirect.burstSetting.min,0x84,4,2b52078 / 2b52088 / 2b51bfc
+0x1e681c0,ballForceDirect.burstSetting.ratio,0x88,4,2b52098 / 2b520a8 / 2b51ca4
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Dash_Dash,0x8c,4,2b520b8 / 2b520c8 / 2b520d8
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Dash_Idle,0x90,4,2b520f0 / 2b52100 / 2b52110
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Dash_Run,0x94,4,2b52128 / 2b52138 / 2b52148
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Idle_Dash,0x98,4,2b52160 / 2b52170 / 2b52180
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Idle_Idle,0x9c,4,2b52198 / 2b521a8 / 2b521b8
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Idle_Run,0xa0,4,2b521d0 / 2b521e0 / 2b521f0
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Run_Idle,0xa4,4,2b52208 / 2b52218 / 2b52228
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Run_Run,0xa8,4,2b52240 / 2b52250 / 2b52260
+0x1e681c0,ballForceDirect.cancelFrame.offsetPos_Run_dash,0xac,4,2b52278 / 2b52288 / 2b52298
+0x1e681c0,ballForceDirect.cancelFrameOffsetPos,0xb0,1,2b522b0 / 2b522c0
+0x1e681c0,ballForceDirect.kickBasis.offsetPos_Dash,0xb4,4,2b522d8 / 2b522e8 / 2b522f8
+0x1e681c0,ballForceDirect.kickBasis.offsetPos_Idle,0xb8,4,2b52308 / 2b52318 / 2b52328
+0x1e681c0,ballForceDirect.kickBasis.offsetPos_Run,0xbc,4,2b52338 / 2b52348 / 2b52358
+0x1e681c0,ballForceDirect.rateCollisionSpin,0xc0,4,2b52368 / 2b52378
+0x1e681c0,ballForceDirect.runDashSetting.max,0xc4,4,2b52390 / 2b523a0 / 2b51c1c
+0x1e681c0,ballForceDirect.runDashSetting.min,0xc8,4,2b523b0 / 2b523c0 / 2b51c4c
+0x1e681c0,ballForceDirect.runDashSetting.ratio,0xcc,4,2b523d0 / 2b523e0 / 2b51cec
+0x1e681c0,ballForceDirect.use,0xd0,1,2b523f0 / 2b51c5c
+0x1e681c0,ballInAngle.angleOpen,0xd4,1,2b52400 / 2b52410
+0x1e681c0,ballInAngle.use,0xd5,1,2b52420 / 2b51c7c
+0x1e681c0,busyTrapControl.busyTime,0xd8,4,2b52430 / 2b52440
+0x1e681c0,busyTrapControl.checkMyBallPass,0xdc,1,2b52450 / 2b52460
+0x1e681c0,busyTrapControl.runTrapStopTurnAngle,0xe0,4,2b52470 / 2b52480
+0x1e681c0,busyTrapControl.stopTrapStopTurnAngle,0xe4,4,2b52498 / 2b524a8
+0x1e681c0,busyTrapControl.use,0xe8,1,2b524c0 / 2b51cac
+0x1e681c0,cancel.hitBefore.jumpStartFrame,0xec,4,2b51cf4 / 2b524d0 / 2b524e0
+0x1e681c0,defenseTrap.checkBallHeight,0xf0,4,2b524f0 / 2b52500
+0x1e681c0,defenseTrap.checkBallLimitRange,0xf4,4,2b52510 / 2b52520
+0x1e681c0,defenseTrap.checkBallMoveVecY,0xf8,4,2b52538 / 2b52548
+0x1e681c0,defenseTrap.checkDistKeepPlayerToBall,0xfc,4,2b52560 / 2b52570
+0x1e681c0,defenseTrap.custom.angleOut,0x100,4,2b52590 / 2b51f14 / 2b525a0
+0x1e681c0,defenseTrap.custom.speedOut,0x104,4,2b525b0 / 2b51fa4 / 2b525c0
+0x1e681c0,defenseTrap.custom.use,0x108,1,2b525d0 / 2b525dc / 2b51cfc
+0x1e681c0,defenseTrap.use,0x10c,1,2b525e8 / 2b51d8c
+0x1e681c0,hitAfterCancel.frameRange,0x110,4,2b525f8 / 2b52608
+0x1e681c0,hitAfterCancel.hitAfterCancelFrameLimit,0x114,4,2b52618 / 2b52628
+0x1e681c0,hitAfterCancel.parameterRange.max,0x118,4,2b52648 / 2b52658 / 2b51dc4
+0x1e681c0,hitAfterCancel.parameterRange.min,0x11c,4,2b52668 / 2b52678 / 2b51dfc
+0x1e681c0,reachOut.ballSpeed,0x120,4,2b52688 / 2b52698
+0x1e681c0,reachOut.reach,0x124,4,2b526a8 / 2b526b4
+0x1e681c0,reachOut.use,0x128,1,2b526c0 / 2b51e34
+0x1e681c0,reactionTrapBall.checkTime,0x12c,4,2b526d0 / 2b526e8
+0x1e681c0,reactionTrapBall.reactionBoundBall.airBall.paraMax.reactionBallSpeed,0x130,4,2b526f8 / 2b52710 / 2b52728 / 2b52730 / 2b52738
+0x1e681c0,reactionTrapBall.reactionBoundBall.airBall.paraMax.reactionTime,0x134,4,2b52750 / 2b52768 / 2b52780 / 2b52788 / 2b52790
+0x1e681c0,reactionTrapBall.reactionBoundBall.airBall.paraMin.reactionBallSpeed,0x138,4,2b527a0 / 2b527b8 / 2b527d0 / 2b527d8 / 2b527e0
+0x1e681c0,reactionTrapBall.reactionBoundBall.airBall.paraMin.reactionTime,0x13c,4,2b527f8 / 2b52810 / 2b52828 / 2b52830 / 2b52838
+0x1e681c0,reactionTrapBall.reactionBoundBall.groundBall.paraMax.reactionBallSpeed,0x140,4,2b52848 / 2b52860 / 2b52878 / 2b52888 / 2b52890
+0x1e681c0,reactionTrapBall.reactionBoundBall.groundBall.paraMax.reactionTime,0x144,4,2b528a8 / 2b528c0 / 2b528d8 / 2b528e8 / 2b528f0
+0x1e681c0,reactionTrapBall.reactionBoundBall.groundBall.paraMin.reactionBallSpeed,0x148,4,2b52900 / 2b52918 / 2b52930 / 2b52940 / 2b52948
+0x1e681c0,reactionTrapBall.reactionBoundBall.groundBall.paraMin.reactionTime,0x14c,4,2b52960 / 2b52978 / 2b52990 / 2b529a0 / 2b529a8
+0x1e681c0,reactionTrapBall.reactionBoundBall.use,0x150,1,2b529b8 / 2b529d0 / 2b51e6c
+0x1e681c0,reactionTrapBall.reactionEnemyBall.airBall.paraMax.reactionBallSpeed,0x154,4,2b529e8 / 2b52a00 / 2b52a18 / 2b52a20 / 2b52a28
+0x1e681c0,reactionTrapBall.reactionEnemyBall.airBall.paraMax.reactionTime,0x158,4,2b52a40 / 2b52a58 / 2b52a70 / 2b52a78 / 2b52a80
+0x1e681c0,reactionTrapBall.reactionEnemyBall.airBall.paraMin.reactionBallSpeed,0x15c,4,2b52a90 / 2b52aa8 / 2b52ac0 / 2b52ac8 / 2b52ad0
+0x1e681c0,reactionTrapBall.reactionEnemyBall.airBall.paraMin.reactionTime,0x160,4,2b52ae8 / 2b52b00 / 2b52b18 / 2b52b20 / 2b52b28
+0x1e681c0,reactionTrapBall.reactionEnemyBall.groundBall.paraMax.reactionBallSpeed,0x164,4,2b52b38 / 2b52b50 / 2b52b68 / 2b52b78 / 2b52b80
+0x1e681c0,reactionTrapBall.reactionEnemyBall.groundBall.paraMax.reactionTime,0x168,4,2b52b98 / 2b52bb0 / 2b52bc8 / 2b52bd8 / 2b52be0
+0x1e681c0,reactionTrapBall.reactionEnemyBall.groundBall.paraMin.reactionBallSpeed,0x16c,4,2b52bf0 / 2b52c08 / 2b52c20 / 2b52c30 / 2b52c38
+0x1e681c0,reactionTrapBall.reactionEnemyBall.groundBall.paraMin.reactionTime,0x170,4,2b52c50 / 2b52c68 / 2b52c80 / 2b52c90 / 2b52c98
+0x1e681c0,reactionTrapBall.reactionEnemyBall.use,0x174,1,2b52ca8 / 2b52cc0 / 2b51ea4
+0x1e681c0,reactionTrapBall.reactionIK,0x178,1,2b52cd8 / 2b52cf0
+0x1e681c0,reactionTrapBall.reactionOwnBall.airBall.paraMax.reactionBallSpeed,0x17c,4,2b52d00 / 2b52d18 / 2b52d28 / 2b52d30 / 2b52d38
+0x1e681c0,reactionTrapBall.reactionOwnBall.airBall.paraMax.reactionTime,0x180,4,2b52d50 / 2b52d68 / 2b52d78 / 2b52d80 / 2b52d88
+0x1e681c0,reactionTrapBall.reactionOwnBall.airBall.paraMin.reactionBallSpeed,0x184,4,2b52d98 / 2b52db0 / 2b52dc0 / 2b52dc8 / 2b52dd0
+0x1e681c0,reactionTrapBall.reactionOwnBall.airBall.paraMin.reactionTime,0x188,4,2b52de8 / 2b52e00 / 2b52e10 / 2b52e18 / 2b52e20
+0x1e681c0,reactionTrapBall.reactionOwnBall.groundBall.paraMax.reactionBallSpeed,0x18c,4,2b52e30 / 2b52e48 / 2b52e58 / 2b52e68 / 2b52e70
+0x1e681c0,reactionTrapBall.reactionOwnBall.groundBall.paraMax.reactionTime,0x190,4,2b52e88 / 2b52ea0 / 2b52eb0 / 2b52ec0 / 2b52ec8
+0x1e681c0,reactionTrapBall.reactionOwnBall.groundBall.paraMin.reactionBallSpeed,0x194,4,2b52ed8 / 2b52ef0 / 2b52f00 / 2b52f10 / 2b52f18
+0x1e681c0,reactionTrapBall.reactionOwnBall.groundBall.paraMin.reactionTime,0x198,4,2b52f30 / 2b52f48 / 2b52f58 / 2b52f68 / 2b52f70
+0x1e681c0,reactionTrapBall.reactionOwnBall.use,0x19c,1,2b52f80 / 2b52f98 / 2b51edc
+0x1e681c0,reactionTrapBall.use,0x1a0,1,2b52fa8 / 2b51f1c
+0x1e681c0,staggerTrapHeight,0x1a4,4,2b52fc0
+0x1e681c0,stopTrap.inputTime,0x1a8,4,2b52fd8 / 2b52fe8
+0x1e681c0,stopTrap.use,0x1ac,1,2b52ff8 / 2b51f54
+0x1e681c0,throughCommandType,0x1b0,4,2b53008
+0x1e681c0,touchAfterSec.defence,0x1b4,4,2b53020 / 2b53030
+0x1e681c0,touchAfterSec.defenceKeep,0x1b8,4,2b53038 / 2b53048
+0x1e681c0,touchAfterSec.offence,0x1bc,4,2b53058 / 2b53068
+0x1e681c0,touchAfterSec.shoot,0x1c0,4,2b53070 / 2b53080
+0x1e681c0,touchAfterSec.shootSpeedBall,0x1c4,4,2b53088 / 2b53098
+0x1e681c0,trapChapeuAuto,0x1c8,1,2b530a8
+0x1e681c0,trapCutFrame.default,0x1cc,4,2b530b8 / 2b530c8
+0x1e681c0,trapCutFrame.fast,0x1d0,4,2b530d0 / 2b530e0
+0x1e681c0,trapLoss,0x1d4,1,2b530e8
+0x1e681c0,trapLossDashOnly,0x1d5,1,2b530f8
+0x1e7f240,InplayTapPassCheckSec,0x8,4,2b5b5a8
+0x1e7f240,UEFAShootFreekick.clickArea.h,0xc,4,2b5b5c0 / 2b5b5d8 / 2b5b5d4
+0x1e7f240,UEFAShootFreekick.clickArea.up,0x10,4,2b5b5e8 / 2b5b600 / 2b5b5e4
+0x1e7f240,UEFAShootFreekick.clickArea.w,0x14,4,2b5b618 / 2b5b638 / 2b5b5fc
+0x1e7f240,UEFAShootFreekick.curve.addKickRot,0x18,4,2b5b650 / 2b5b664 / 2b5b678
+0x1e7f240,UEFAShootFreekick.curve.multiply,0x1c,4,2b5b688 / 2b5b69c / 2b5b6b0
+0x1e7f240,UEFAShootFreekick.curve.reverseCuveRate,0x20,4,2b5b6d0 / 2b5b6bc / 2b5b6f0
+0x1e7f240,UEFAShootFreekick.curve.swipeDistMax,0x24,4,2b5b700 / 2b5b714 / 2b5b728
+0x1e7f240,UEFAShootFreekick.curve.swipeDistMin,0x28,4,2b5b738 / 2b5b74c / 2b5b760
+0x1e7f240,UEFAShootFreekick.enable,0x2c,1,2b5b770 / 2b5b60c
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.enable,0x30,1,2b5b790 / 2b5b7a8 / 2b5b62c
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.goalMouseDown,0x34,4,2b5b7c8 / 2b5b7e8 / 2b5b810
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.goalMouseOver,0x38,4,2b5b820 / 2b5b840 / 2b5b860
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.goalMouseUpMax,0x3c,4,2b5b870 / 2b5b888 / 2b5b8a8
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.goalMouseUpMin,0x40,4,2b5b8b8 / 2b5b8d0 / 2b5b8f0
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.mouseOverValue,0x44,4,2b5b900 / 2b5b918 / 2b5b938
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.nearStrongEnable,0x48,1,2b5b948 / 2b5b960 / 2b5b980
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.pixcelDist.enable,0x4c,1,2b5b998 / 2b5b9b0 / 2b5b9d0 / 2b5b644
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.pixcelDist.far,0x50,4,2b5b9e0 / 2b5b9f8 / 2b5ba18 / 2b5b614
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.pixcelDist.near,0x54,4,2b5ba28 / 2b5ba40 / 2b5ba60 / 2b5ba6c
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.pixcelDist.nearStrong,0x58,4,2b5ba78 / 2b5ba90 / 2b5bab0 / 2b5bac0
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.pixcelDist.normalMax,0x5c,4,2b5bad0 / 2b5bae8 / 2b5bb08 / 2b5bb18
+0x1e7f240,UEFAShootFreekick.shootHeightFromSwipeSpeed.pixcelDist.normalMin,0x60,4,2b5bb28 / 2b5bb40 / 2b5bb60 / 2b5bb70
+0x1e7f240,UEFAShootFreekick.speed.kickNormal,0x64,4,2b5bb80 / 2b5bb94 / 2b5bba0
+0x1e7f240,UEFAShootFreekick.speed.kickStrong,0x68,4,2b5bbb0 / 2b5bbc4 / 2b5bbd0
+0x1e7f240,UEFAShootFreekick.speed.kickWeak,0x6c,4,2b5bbe0 / 2b5bbf4 / 2b5bc00
+0x1e7f240,UEFAShootFreekick.speed.swipeFastMax,0x70,4,2b5bc10 / 2b5bc24 / 2b5bc30
+0x1e7f240,UEFAShootFreekick.speed.swipeFastMin,0x74,4,2b5bc40 / 2b5bc54 / 2b5bc60
+0x1e7f240,UEFAShootFreekick.speed.swipeSlowMax,0x78,4,2b5bc70 / 2b5bc84 / 2b5bc90
+0x1e7f240,UEFAShootFreekick.speed.swipeSlowMin,0x7c,4,2b5bca0 / 2b5bcb4 / 2b5bcc0
+0x1e7f240,defenceMarkCalcApproachRate.custom,0x80,1,2b5bcd0 / 2b5b66c
+0x1e7f240,defenceMarkCalcApproachRate.rate,0x84,4,2b5bcf0 / 2b5bd0c
+0x1e7f240,foul.action.custom,0x88,1,2b5bd14 / 2b5b6a4 / 2b5b6c4
+0x1e7f240,foul.action.time,0x8c,4,2b5bd1c / 2b5b6e4 / 2b5bd24
+0x1e7f240,foul.area.custom,0x90,1,2b5bd2c / 2b5bd34 / 2b5b71c
+0x1e7f240,foul.area.mode,0x94,4,2b5bd3c / 2b5bd44 / 2b5bd4c
+0x1e7f240,freekick.adjustedTargetSetplay.adjustRateMax,0x98,4,2b5bd58 / 2b5bd68 / 2b5bd80
+0x1e7f240,freekick.adjustedTargetSetplay.adjustRateMin,0x9c,4,2b5bd90 / 2b5bda0 / 2b5bdb8
+0x1e7f240,freekick.adjustedTargetSetplay.custom,0xa0,1,2b5bdc8 / 2b5bdd8 / 2b5b754
+0x1e7f240,freekick.adjustedTargetSetplay.paraMax,0xa4,4,2b5bdf0 / 2b5be00 / 2b5be18
+0x1e7f240,freekick.adjustedTargetSetplay.paraMin,0xa8,4,2b5be20 / 2b5be30 / 2b5be48
+0x1e7f240,freekick.adjustedTargetSetplay.specialist,0xac,4,2b5be50 / 2b5be60 / 2b5be78
+0x1e7f240,gk.catchable.catchableSpeedDefaultMax,0xb0,4,2b5b634 / 2b5be88 / 2b5be98
+0x1e7f240,gk.catchable.catchableSpeedDefaultMin,0xb4,4,2b5b64c / 2b5beb8 / 2b5bec8
+0x1e7f240,gk.catchable.catchableSpeedMin,0xb8,4,2b5b674 / 2b5bee8 / 2b5bef8
+0x1e7f240,gk.catchable.custom,0xbc,1,2b5b684 / 2b5bf10 / 2b5b784
+0x1e7f240,gk.catchable.frontAdjustRate,0xc0,4,2b5b6ac / 2b5bf20 / 2b5bf30
+0x1e7f240,gk.catchable.punchableSpeedMax,0xc4,4,2b5b6cc / 2b5bf40 / 2b5bf50
+0x1e7f240,gk.catchable.punchableSpeedMin,0xc8,4,2b5b6ec / 2b5bf68 / 2b5bf78
+0x1e7f240,gk.catchable.tooNearDist,0xcc,4,2b5b724 / 2b5bf90 / 2b5bfa0
+0x1e7f240,gk.gkPress.advantageousRateClassical,0xd0,4,2b5b75c / 2b5bfb0 / 2b5bfb8
+0x1e7f240,gk.gkPress.advantageousRateNormal,0xd4,4,2b5b78c / 2b5bfd8 / 2b5bfe0
+0x1e7f240,gk.gkPress.advantageousRateOffensive,0xd8,4,2b5b7a4 / 2b5bff8 / 2b5c000
+0x1e7f240,gk.gkPress.custom,0xdc,1,2b5b7c4 / 2b5c020 / 2b5b7dc
+0x1e7f240,isAutoKickAfterRun.custom,0xe0,1,2b5c028 / 2b5b804
+0x1e7f240,isShouldTurnBeforePass.angle.custom,0xe4,1,2b5c040 / 2b5c058 / 2b5b834
+0x1e7f240,isShouldTurnBeforePass.angle.max,0xe8,4,2b5c060 / 2b5c078 / 2b5b7e4
+0x1e7f240,isShouldTurnBeforePass.angle.min,0xec,4,2b5c080 / 2b5c098 / 2b5b80c
+0x1e7f240,isShouldTurnBeforePass.checkKickPointDist,0xf0,4,2b5c0a0 / 2b5c0b8
+0x1e7f240,isShouldTurnBeforePass.dist.checkDistMiddle,0xf4,4,2b5c0d0 / 2b5c0e8 / 2b5c0f0
+0x1e7f240,isShouldTurnBeforePass.dist.checkDistShort,0xf8,4,2b5c100 / 2b5c118 / 2b5c120
+0x1e7f240,isShouldTurnBeforePass.dist.custom,0xfc,1,2b5c130 / 2b5c148 / 2b5c150
+0x1e7f240,stamina.contactTired.custom,0x100,1,2b5c158 / 2b5c160 / 2b5c170
+0x1e7f240,stamina.contactTired.value,0x104,4,2b5c178 / 2b5c180 / 2b5c190
+0x1e7f240,stamina.dashTired.custom,0x108,1,2b5c198 / 2b5c1a0 / 2b5c1ac
+0x1e7f240,stamina.dashTired.value,0x10c,4,2b5c1b8 / 2b5c1c0 / 2b5c1cc
+0x1e7f240,stamina.defenceTired.custom,0x110,1,2b5c1d8 / 2b5c1e0 / 2b5c1f0
+0x1e7f240,stamina.defenceTired.value,0x114,4,2b5c1f8 / 2b5c200 / 2b5c210
+0x1e7f240,stamina.defenceTired.valueOwnSide,0x118,4,2b5c218 / 2b5c220 / 2b5c230
+0x1e7f240,stamina.dribbleTired.custom,0x11c,1,2b5c240 / 2b5c248 / 2b5c258
+0x1e7f240,stamina.dribbleTired.value,0x120,4,2b5c260 / 2b5c268 / 2b5c278
+0x1e7f240,stamina.fallDownTired.custom,0x124,1,2b5c280 / 2b5c288 / 2b5c298
+0x1e7f240,stamina.fallDownTired.value,0x128,4,2b5c2a0 / 2b5c2a8 / 2b5c2b8
+0x1e7f240,stamina.jostleTired.custom,0x12c,1,2b5c2c0 / 2b5c2c8 / 2b5c2d4
+0x1e7f240,stamina.jostleTired.value,0x130,4,2b5c2e0 / 2b5c2e8 / 2b5c2f4
+0x1e7f240,stamina.metabolism.custom,0x134,1,2b5c300 / 2b5c308 / 2b5c314
+0x1e7f240,stamina.metabolism.value,0x138,4,2b5c320 / 2b5c328 / 2b5c334
+0x1e7f240,stamina.speedTired.custom,0x13c,1,2b5c340 / 2b5c348 / 2b5c354
+0x1e7f240,stamina.speedTired.value,0x140,4,2b5c360 / 2b5c368 / 2b5c374
+0x1e7f240,stamina.staggerTired.custom,0x144,1,2b5c380 / 2b5c388 / 2b5c398
+0x1e7f240,stamina.staggerTired.value,0x148,4,2b5c3a0 / 2b5c3a8 / 2b5c3b8
+0x1e7f240,subConcept.longPassLayOffAndBreakthroughToDefenceLine.checkRot,0x14c,4,2b5c3c0 / 2b5c3d0 / 2b5c400
+0x1e7f240,subConcept.longPassLayOffAndBreakthroughToDefenceLine.custom,0x150,1,2b5c410 / 2b5c420 / 2b5c44c
+0x1e7f240,thinkUnitDribbleBreakThrough.custom,0x154,1,2b5c458 / 2b5c478
+0x1e7f240,thinkUnitPassCross.buildUpShort.custom,0x158,1,2b5c480 / 2b5c498 / 2b5c4a8
+0x1e7f240,thinkUnitPassCross.buildUpShort.mode,0x15c,4,2b5c4b0 / 2b5c4c8 / 2b5c4d8
+0x1e7f240,thinkUnitPassCross.getTarget.custom,0x160,1,2b5c4e0 / 2b5c4f8 / 2b5c504
+0x1e7f240,thinkUnitPassCross.getTarget.reverseSideShootRangeAngleSub,0x164,4,2b5c510 / 2b5c528 / 2b5c538
+0x1e7f240,thinkUnitPassTarget.custom,0x168,1,2b5c558 / 2b5c56c
+0x1e7f240,updateIntention.custom,0x169,1,2b5c578 / 2b5c588
+0x1e7f240,updateThinkList.execSubConcept.custom,0x16c,1,2b5c590 / 2b5c5a0 / 2b5c5b0
+0x1e7f240,updateThinkList.execSubConcept.enemyDist,0x170,4,2b5c5b8 / 2b5c5c8 / 2b5c5d8
+0x1e7f240,updateThinkList.intentionChallengeAttackSideCenter.custom,0x174,1,2b5c5e8 / 2b5c5f8 / 2b5c61c

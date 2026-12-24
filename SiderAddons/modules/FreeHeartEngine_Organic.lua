@@ -1,4 +1,4 @@
--- Movement Project | FHE Organic 3.7-test | FL27 & Steam PES 2021 exhibition test
+-- Movement Project | FHE Organic 3.7.3-test | FL27 & Steam PES 2021 exhibition test
 -- CPU-only per-team mentality and P1/P3. The existing difficulty adjustments are match-wide.
 -- 2 audit, 3 CpuLevel, 4 dynamics, 5 CPU P3 test, 6 preset control, 8 mentality, 9 panel, 0 duel.
 -- Pair with FreeHeartEngine/teams.txt, presets.txt and the matching EDIT.
@@ -6,7 +6,7 @@ local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
 
 -- Safe pcall shim in case Sider Lua sandbox does not expose native pcall
-local pcall = _G.pcall or function(fn, ...)
+local pcall = pcall or _G.pcall or function(fn, ...)
     local ok, res = true, fn(...)
     return ok, res
 end
@@ -145,7 +145,7 @@ local function alloc_near(target, size, exe_base)
     return nil
 end
 
-local M = { version = "3.7-test FL27+Steam" }
+local M = { version = "3.7.3-test FL27+Steam" }
 _G.FREEHEARTENGINE_ORGANIC = M
 
 local current_ctx = nil
@@ -663,9 +663,9 @@ CPU.curve = {
     [ROW_MAP.GkWaitMult]      = {2.10,1.64,1.19,0.84},
     [ROW_MAP.DefPosInterval]  = {15,13,7,4},
     [ROW_MAP.DefMarkDistBias] = {1.66,1.16,0.57,0.34},
-    [ROW_MAP.ActionDelayAdd]  = {0.62,0.47,0.36,0.27},
+    [ROW_MAP.ActionDelayAdd]  = {0.78,0.62,0.50,0.40},
     [ROW_MAP.DefMarkCap]      = {87,90,92,94},
-    [ROW_MAP.WaitTimeAdd]     = {3.85,3.35,2.00,1.32},
+    [ROW_MAP.WaitTimeAdd]     = {4.40,3.85,2.80,2.00},
 }
 
 function CPU.backup()
@@ -822,20 +822,24 @@ function CPU.value(r,slot,native,attack,defence,box)
     if slot<4 or slot>7 or not CPU.curve[r] then return native end
     local v=CPU.curve[r][slot-3]
     local press,cover,pace=defence.press-0.5,defence.cover-0.5,attack.direct-0.5
+    local ad=current_ctx and current_ctx.fox_adapt
+    local desp=ad and ad.desperation or 0
+    local preact=ad and ad.press_react or 0
+    local wreact=ad and ad.wing_react or 0
     if r==ROW_MAP.GkWaitMult then
         if box then return native end
         -- Keep goalkeeper timing independent of outfield tactics.
     elseif r==ROW_MAP.DefPosInterval then
-        v=math.floor(v-3*press+0.5)
+        v=math.floor(v-3*press-2*preact+0.5)
     elseif r==ROW_MAP.DefMarkDistBias then
-        v=v-0.22*cover+0.10*press
+        v=v-0.22*cover+0.10*press-0.14*wreact
         if box then v=v-0.06 end
     elseif r==ROW_MAP.ActionDelayAdd then
-        v=v-0.16*pace
+        v=v-0.16*pace-0.22*desp
     elseif r==ROW_MAP.DefMarkCap then
-        return math.min(native,v+3*cover-press)
+        return math.min(native,v+3*cover-press+1.5*wreact)
     elseif r==ROW_MAP.WaitTimeAdd then
-        v=v-0.60*pace-0.38*press
+        v=v-0.60*pace-0.38*press-1.15*desp
     end
     return math.max(native,v)
 end
@@ -976,7 +980,11 @@ function H.load(ctx)
         end
         f:close()
     end
-    logf("FHE 3.7.1 | %d paired EDIT profiles | mode=%s",count,tostring(H.edit_mode))
+    if detected_env~="fl27" and count~=743 and H.edit_mode~="universal" then
+        H.edit_mode="universal"
+        logf("FHE 3.7.3-test | non-FL27 build (%s) with %d profiles -> universal mode",tostring(detected_env),count)
+    end
+    logf("FHE 3.7.3-test | %d paired EDIT profiles | mode=%s",count,tostring(H.edit_mode))
     return H.edit_mode=="universal" or count==743
 end
 local function h_search(sig, lo, hi)
@@ -1234,6 +1242,224 @@ function H.installPass()
     logf("Forward pass 2.5/6/9, inner projected radius 4.5 verified%s", direct_ok and "" or " (dynamic cave)")
 end
 
+-- FL27 receiver screen. Native AI still chooses the pass and executes it.
+-- A set bit skips that one candidate. No destination or ball writes.
+do
+local R={on=true,serial=0}
+H.receiver=R
+local function norm(x,z) return math.sqrt(x*x+z*z) end
+local function forecast(p,t)
+    return p.x+t*(p.vx or 0),p.z+t*(p.vz or 0)
+end
+-- Inputs are metres and metres per game tick. Estimate up to 18 ticks of
+-- movement, never extrapolate an entire long pass or a sprint from a teleport.
+function R.evaluate(p,id,sign)
+    local a=p[id]
+    local first=id<11 and 0 or 11
+    local other=11-first
+    local second,deep,press=-100,-100,100
+    for i=other,other+10 do
+        local q=p[i]
+        local d=q.x*sign
+        if d>deep then second,deep=deep,d elseif d>second then second=d end
+        press=math.min(press,norm(q.x-a.x,q.z-a.z))
+    end
+    local list={}
+    local outlets,short=0,0
+    local offside=math.max(0,a.x*sign,second)
+    for i=first,first+10 do
+        local b=p[i]
+        if i~=id and i~=first then
+            local length=norm(b.x-a.x,b.z-a.z)
+            if length>=2 and length<=40 then
+                local horizon=clamp(length*1.75,6,18)
+                local tx,tz=forecast(b,horizon)
+                local dx,dz=tx-a.x,tz-a.z
+                local len=norm(dx,dz)
+                if len>1 then
+                    local ux,uz=dx/len,dz/len
+                    local near,future,lane=100,100,100
+                    local facing=false
+                    for j=other,other+10 do
+                        local q=p[j]
+                        local mx,mz=q.x-b.x,q.z-b.z
+                        local gap=norm(mx,mz)
+                        near=math.min(near,gap)
+                        local ex,ez=forecast(q,horizon)
+                        future=math.min(future,norm(ex-tx,ez-tz))
+                        if gap<3.5 and (mx*ux+mz*uz)< -0.35*gap then facing=true end
+                        -- Test the lane at the defender's approximate crossing time.
+                        local along=(q.x-a.x)*ux+(q.z-a.z)*uz
+                        local px,pz=forecast(q,horizon*clamp(along/len,0,1))
+                        local t=(px-a.x)*ux+(pz-a.z)*uz
+                        if t>1.35 and t<len-0.75 then
+                            lane=math.min(lane,math.abs((px-a.x)*uz-(pz-a.z)*ux))
+                        end
+                    end
+                    local central=math.abs(tz)<16
+                    local radius=central and 3.25 or 2.75
+                    local sealed=lane<math.min(1.35,0.7+len*0.04)
+                    local tight=math.min(near,future)<1.65
+                    local escaping=future>=radius and future-near>=0.6 and not sealed
+                    local bounce=length<=8 and not facing and not sealed and math.min(near,future)>1.45
+                    local crowded=near<radius and future<radius+0.25
+                    local closing=future<radius-0.45 and near-future>0.5
+                    local reason
+                    -- An open receiver may be reachable around a defender.
+                    -- Leave long clear switches to the native lane evaluator.
+                    if sealed and math.min(near,future)<4.25 then reason="lane"
+                    elseif not escaping and not bounce then
+                        if tight then reason="tight"
+                        elseif crowded or closing or (facing and future<radius+0.25) then reason="marked" end
+                    end
+                    local free=not reason and math.min(near,future)>=3.65 and lane>=1.65
+                        and length<=26 and length>=3 and b.x*sign<=offside
+                        and math.abs(tz)<33.7 and math.abs(tx)<52
+                    if free then
+                        outlets=outlets+1
+                        if length<=17 then short=short+1 end
+                    end
+                    list[i]={reason=reason,near=near,future=future,lane=lane,free=free}
+                end
+            end
+        end
+    end
+    local forward,safety=0,0
+    for i,v in pairs(list) do
+        if v.reason and outlets>0 then
+            local dangerous=v.reason~="marked"
+            -- Under pressure do not remove a possible escape without a short outlet.
+            if press>=2.2 or (dangerous and short>0) then forward=forward+2^i end
+            -- Preserve safety outlets. One short alternative is enough only for
+            -- a smothered target when the passer has room to look up.
+            local smothered=math.min(v.near,v.future)<1.65 and press>=3
+            if (outlets>=2 or smothered) and short>=1 and press>=1.8 and (dangerous or press>=3) then
+                safety=safety+2^i
+            end
+        end
+    end
+    return forward,safety,list
+end
+local sites={
+    {0x2126201,"\x45\x84\xe4\x0f\x85\xc0\x00\x00\x00\x8b\x8d\xe0\x00\x00\x00","\x9c\x50\x41\x52\x41\x53\x4c\x8d\x15\xf3\x03\x00\x00\x45\x8b\x1a\x41\xf6\xc3\x01\x0f\x85\x8e\x00\x00\x00\x41\x83\xff\x15\x0f\x87\x84\x00\x00\x00\x45\x0f\xa3\x7a\x0c\x73\x7d\x48\x8b\x07\x8b\x00\x83\xf8\x15\x77\x73\x41\x3b\x42\x04\x75\x6d\x49\x8b\x42\x28\x48\x8b\x00\x48\x85\xc0\x74\x61\x49\x3b\x42\x18\x75\x5b\x48\x8b\x80\x70\x02\x00\x00\x48\x85\xc0\x74\x4f\x49\x3b\x42\x20\x75\x49\x83\xb8\x6c\x11\x00\x00\x01\x75\x40\x8b\x80\x98\x11\x00\x00\x41\x2b\x42\x08\x83\xf8\x05\x77\x31\x49\x8b\x42\x18\x48\x8b\x80\x68\x29\x00\x00\x48\x85\xc0\x74\x21\x8b\x80\x1c\x60\x02\x00\x41\x3b\x42\x04\x75\x15\x45\x3b\x1a\x75\x10\x41\xff\x42\x30\x41\x5b\x41\x5a\x58\x9d\xff\x25\x40\x00\x00\x00\x41\x5b\x41\x5a\x58\x9d\x45\x84\xe4\x75\x0c\x8b\x8d\xe0\x00\x00\x00\xff\x25\x21\x00\x00\x00\xff\x25\x2b\x00\x00\x00",0x2126536,0x21262CA},
+    {0x212A9A6,"\x84\xc0\x0f\x84\x5b\x01\x00\x00\xf3\x0f\x10\x86\xec\x00\x00\x00","\x84\xc0\x0f\x84\xbc\x00\x00\x00\x9c\x50\x41\x52\x41\x53\x4c\x8d\x15\xeb\x02\x00\x00\x45\x8b\x1a\x41\xf6\xc3\x01\x0f\x85\x8e\x00\x00\x00\x41\x83\xff\x15\x0f\x87\x84\x00\x00\x00\x45\x0f\xa3\x7a\x0c\x73\x7d\x48\x8b\x07\x8b\x00\x83\xf8\x15\x77\x73\x41\x3b\x42\x04\x75\x6d\x49\x8b\x42\x28\x48\x8b\x00\x48\x85\xc0\x74\x61\x49\x3b\x42\x18\x75\x5b\x48\x8b\x80\x70\x02\x00\x00\x48\x85\xc0\x74\x4f\x49\x3b\x42\x20\x75\x49\x83\xb8\x6c\x11\x00\x00\x01\x75\x40\x8b\x80\x98\x11\x00\x00\x41\x2b\x42\x08\x83\xf8\x05\x77\x31\x49\x8b\x42\x18\x48\x8b\x80\x68\x29\x00\x00\x48\x85\xc0\x74\x21\x8b\x80\x1c\x60\x02\x00\x41\x3b\x42\x04\x75\x15\x45\x3b\x1a\x75\x10\x41\xff\x42\x34\x41\x5b\x41\x5a\x58\x9d\xff\x25\x38\x00\x00\x00\x41\x5b\x41\x5a\x58\x9d\xf3\x0f\x10\x86\xec\x00\x00\x00\xff\x25\x1c\x00\x00\x00\xff\x25\x26\x00\x00\x00",0x212AB09,0x212AB09},
+    {0x2126E90,"\x44\x03\xe8\x41\x83\xfd\x15\x0f\x87\x6e\x0c\x00\x00\x41\x3b\xf5\x0f\x84\x65\x0c\x00\x00","\x41\x01\xc5\x41\x83\xfd\x15\x0f\x87\xbe\x00\x00\x00\x44\x39\xee\x0f\x84\xb5\x00\x00\x00\x9c\x50\x41\x52\x41\x53\x4c\x8d\x15\xdd\x01\x00\x00\x45\x8b\x1a\x41\xf6\xc3\x01\x0f\x85\x8f\x00\x00\x00\x41\x83\xfd\x15\x0f\x87\x85\x00\x00\x00\x45\x0f\xa3\x6a\x10\x73\x7e\x49\x8b\x04\x24\x8b\x00\x83\xf8\x15\x77\x73\x41\x3b\x42\x04\x75\x6d\x49\x8b\x42\x28\x48\x8b\x00\x48\x85\xc0\x74\x61\x49\x3b\x42\x18\x75\x5b\x48\x8b\x80\x70\x02\x00\x00\x48\x85\xc0\x74\x4f\x49\x3b\x42\x20\x75\x49\x83\xb8\x6c\x11\x00\x00\x01\x75\x40\x8b\x80\x98\x11\x00\x00\x41\x2b\x42\x08\x83\xf8\x05\x77\x31\x49\x8b\x42\x18\x48\x8b\x80\x68\x29\x00\x00\x48\x85\xc0\x74\x21\x8b\x80\x1c\x60\x02\x00\x41\x3b\x42\x04\x75\x15\x45\x3b\x1a\x75\x10\x41\xff\x42\x38\x41\x5b\x41\x5a\x58\x9d\xff\x25\x29\x00\x00\x00\x41\x5b\x41\x5a\x58\x9d\xff\x25\x15\x00\x00\x00\xff\x25\x1f\x00\x00\x00",0x2127B0B,0x2127B0B},
+    {0x21286CC,"\x44\x8b\x06\x41\x83\xf8\x15\x0f\x87\xe1\x02\x00\x00\xf3\x0f\x10\x46\x04\x0f\x2f\xc7\x0f\x87\xd3\x02\x00\x00","\x44\x8b\x06\x41\x83\xf8\x15\x0f\x87\xc2\x00\x00\x00\xf3\x0f\x10\x46\x04\x0f\x2f\xc7\x0f\x87\xb4\x00\x00\x00\x9c\x50\x41\x52\x41\x53\x4c\x8d\x15\xd8\x00\x00\x00\x45\x8b\x1a\x41\xf6\xc3\x01\x0f\x85\x8e\x00\x00\x00\x41\x83\xf8\x15\x0f\x87\x84\x00\x00\x00\x45\x0f\xa3\x42\x10\x73\x7d\x49\x8b\x06\x8b\x00\x83\xf8\x15\x77\x73\x41\x3b\x42\x04\x75\x6d\x49\x8b\x42\x28\x48\x8b\x00\x48\x85\xc0\x74\x61\x49\x3b\x42\x18\x75\x5b\x48\x8b\x80\x70\x02\x00\x00\x48\x85\xc0\x74\x4f\x49\x3b\x42\x20\x75\x49\x83\xb8\x6c\x11\x00\x00\x01\x75\x40\x8b\x80\x98\x11\x00\x00\x41\x2b\x42\x08\x83\xf8\x05\x77\x31\x49\x8b\x42\x18\x48\x8b\x80\x68\x29\x00\x00\x48\x85\xc0\x74\x21\x8b\x80\x1c\x60\x02\x00\x41\x3b\x42\x04\x75\x15\x45\x3b\x1a\x75\x10\x41\xff\x42\x3c\x41\x5b\x41\x5a\x58\x9d\xff\x25\x25\x00\x00\x00\x41\x5b\x41\x5a\x58\x9d\xff\x25\x11\x00\x00\x00\xff\x25\x1b\x00\x00\x00",0x21289A3,0x21289BA},
+}
+local function i32(v) return memory.pack("i32",v) end
+local function i64(v) return memory.pack("i64",v) end
+function R.clear()
+    if R.data and R.live then memory.write(R.data+4,i32(255)) end
+    R.live=nil R.last=nil R.prev=nil
+end
+function R.install()
+    if (detected_env~="fl27" and detected_env~="steam") or not H.tunePassing or H.pass~="2.5/6/9 +4.5" or R.data then return end
+    local active_sites=sites
+    if detected_env=="steam" then
+        active_sites={
+            {0x212E881,sites[1][2],sites[1][3],0x212EBB6,0x212E94A},
+            {0x2133036,sites[2][2],sites[2][3],0x2133199,0x2133199},
+            {0x212F510,sites[3][2],sites[3][3],0x213018B,0x213018B},
+            {0x2130D4C,sites[4][2],sites[4][3],0x2131023,0x213103A},
+        }
+    end
+    for _,q in ipairs(active_sites) do
+        if memory.read(base_addr+q[1],#q[2])~=q[2] then
+            logf("Receiver screen skipped at %X (conflict)",q[1]) return
+        end
+    end
+    local p=alloc_near(base_addr+active_sites[1][1],4096,base_addr)
+    if not p then return end
+    local data=p+1024
+    local mgr_addr=resolved_mgr_ptr_addr or (base_addr+active_cfg.mgr_ptr_rva)
+    local buf=i32(0)..i32(255)..string.rep("\0",32)..i64(mgr_addr)..string.rep("\0",48)
+    for i,q in ipairs(active_sites) do
+        local code=q[3]
+        local at=p+(i-1)*256
+        local dest=code..string.rep("\x90",224-#code)..i64(base_addr+q[1]+#q[2])..i64(base_addr+q[4])..i64(base_addr+q[5])
+        memory.write(at,dest)
+        if memory.read(at,#dest)~=dest then return end
+        q[6]="\xff\x25\0\0\0\0"..i64(at)..string.rep("\x90",#q[2]-14)
+    end
+    memory.write(data,buf)
+    if memory.read(data,#buf)~=buf then return end
+    local ok,complete=pcall(function()
+        for _,q in ipairs(active_sites) do
+            local a=base_addr+q[1]
+            if memory.read(a,#q[2])~=q[2] then return false end
+            memory.write(a,q[6])
+            if memory.read(a,#q[6])~=q[6] then return false end
+        end
+        return true
+    end)
+    if not ok or not complete then
+        for _,q in ipairs(active_sites) do
+            local a=base_addr+q[1]
+            if memory.read(a,#q[6])==q[6] then memory.write(a,q[2]) end
+        end
+        logf("Receiver screen unavailable, native candidate loops retained") return
+    end
+    R.data=data
+    R.label="R on"
+    logf("Receiver screen verified 4/4 | R toggles on the FHE overlay")
+end
+local function update(ctx)
+    local s=H.live
+    if not s or not ctx.home_team or not ctx.away_team or ctx.home_team~=home_id or ctx.away_team~=away_id
+        or not H.same(s,H.snapshot()) or H.int(s.game+0x116C,4)~=1 then return R.clear() end
+    local tick=H.int(s.game+0x1198,4)
+    if not tick or tick<1 then return R.clear() end
+    if tick==R.last and R.live==s.game then return end
+    local x,y,z,id,dir=H.readBall(s,tick)
+    if not x or id==255 or id==0 or id==11 or y>1.6 or s[id<11 and "h" or "a"].human then return R.clear() end
+    local p={}
+    local dt=tick-(R.last or tick)
+    local prev=R.live==s.game and dt>0 and dt<=8 and R.prev or nil
+    for i=0,21 do
+        local pm=H.ref(s.m,0x1dc0+40*i,active_cfg.pm_vt,4,0x568)
+        local raw=pm and memory.read(pm+0x55c,12)
+        if not raw or #raw~=12 then return R.clear() end
+        local px=memory.unpack("f",raw:sub(1,4))
+        local pz=memory.unpack("f",raw:sub(9,12))
+        if not (math.abs(px)<60 and math.abs(pz)<42) then return R.clear() end
+        local v={x=px,z=pz}
+        if prev then
+            local q=prev[i]
+            local vx,vz=(px-q.x)/dt,(pz-q.z)/dt
+            if vx*vx+vz*vz<=0.21^2 then v.vx=vx v.vz=vz end
+        end
+        p[i]=v
+    end
+    if norm(p[id].x-x,p[id].z-z)>2.6 then return R.clear() end
+    local sign=(dir==1 and 1 or -1)*(id<11 and 1 or -1)
+    local fm,sm=R.evaluate(p,id,sign)
+    if H.int(s.game+0x1198,4)~=tick or H.int(s.game+0x116c,4)~=1 then return R.clear() end
+    R.serial=(R.serial+2)%0x40000000
+    local d=R.data
+    memory.write(d,i32(R.serial-1))
+    memory.write(d+4,i32(id)..i32(tick)..i32(fm)..i32(sm)..i32(0)..i64(s.m)..i64(s.game))
+    memory.write(d,i32(R.serial))
+    R.live=s.game R.last=tick R.prev=p
+    if not R.report or tick<R.report or tick-R.report>=108 then
+        R.report=tick
+        local a,b,c,e=H.int(d+48,4),H.int(d+52,4),H.int(d+56,4),H.int(d+60,4)
+        if a and b and c and e then
+            R.label=string.format("R skip F%d S%d",a+b,c+e)
+            if not R.logged or tick<R.logged or tick-R.logged>=1080 then
+                R.logged=tick logf("R candidate skips at %d | forward %d/%d safety %d/%d",tick,a,b,c,e)
+            end
+        end
+    end
+end
+function R.poll(ctx)
+    if not R.data or not R.on then return end
+    local ok=pcall(update,ctx)
+    if not ok then
+        R.on=false R.clear() R.label="R error" logf("Receiver screen suspended after sampling error")
+    end
+end
+end
+
 -- Registry caches are transient. Only accept a matching wrapper and backing object.
 function H.ref(m,off,vt,bias,size)
     local w=m+off
@@ -1352,8 +1578,9 @@ function H.mapped(x,plan)
     return true,"live"
 end
 function H.put(s,key,off,v)
+    if not in_active_match or not H.live or not match_period or match_period<1 or match_period>=3 then return false end
     local now=H.snapshot()
-    if not H.same(s,now) or now[key].human then return false end
+    if not H.same(s,now) or not H.same(H.live,now) or now[key].human then return false end
     local x=now[key]
     local n=off==0xA270 and 1 or 4
     if off==0x8E08 then
@@ -1392,7 +1619,7 @@ function H.install35()
     if not at then return false end
     local c=alloc_near(at,512,base_addr)
     if not c or math.abs(c-at)>0x70000000 then return false end
-    local code="\x48\x8b\x8f\x50\x6d\x00\x00\x41\x83\xbf\x6c\x11\x00\x00\x01\x75\x66\x48\x3b\x0d\x68\x00\x00\x00\x75\x2a\x4c\x3b\x3d\x67\x00\x00\x00\x75\x54\x41\x8b\x87\x98\x11\x00\x00\x2b\x05\x60\x00\x00\x00\x83\xf8\x24\x77\x42\x8b\x05\x59\x00\x00\x00\x83\xf8\x04\x77\x37\x89\xc3\xeb\x33\x48\x3b\x0d\x4d\x00\x00\x00\x75\x2a\x4c\x3b\x3d\x4c\x00\x00\x00\x75\x21\x41\x8b\x87\x98\x11\x00\x00\x2b\x05\x45\x00\x00\x00\x83\xf8\x24\x77\x0f\x8b\x05\x3e\x00\x00\x00\x83\xf8\x04\x77\x04\x89\xc3\xeb\x00\xe9"..memory.pack("i32",at+7-(c+124)).."\x0f\x1f\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00"
+    local code="\x48\x8b\x8f\x50\x6d\x00\x00\x41\x83\xbf\x6c\x11\x00\x00\x01\x75\x66\x48\x3b\x0d\x68\x00\x00\x00\x75\x2a\x4c\x3b\x3d\x67\x00\x00\x00\x75\x54\x41\x8b\x87\x98\x11\x00\x00\x2b\x05\x60\x00\x00\x00\x83\xf8\x48\x77\x42\x8b\x05\x59\x00\x00\x00\x83\xf8\x04\x77\x37\x89\xc3\xeb\x33\x48\x3b\x0d\x4d\x00\x00\x00\x75\x2a\x4c\x3b\x3d\x4c\x00\x00\x00\x75\x21\x41\x8b\x87\x98\x11\x00\x00\x2b\x05\x45\x00\x00\x00\x83\xf8\x48\x77\x0f\x8b\x05\x3e\x00\x00\x00\x83\xf8\x04\x77\x04\x89\xc3\xeb\x00\xe9"..memory.pack("i32",at+7-(c+124)).."\x0f\x1f\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\x00\x00\x00"
     memory.write(c,code)
     if memory.read(c,#code)~=code or memory.read(at,7)~=orig then return false end
     local branch="\xE9"..memory.pack("i32",c-at-5).."\x90\x90"
@@ -1402,6 +1629,7 @@ function H.install35()
     return true
 end
 function H.release35()
+    H.receiver.clear()
     H.setShotProfile("native")
     if H.flow then H.flow.checkShots=false end
     if H.sides.h and H.sides.a then H.sides.h.level=nil H.sides.a.level=nil end
@@ -1413,7 +1641,8 @@ function H.publish35(s,key,id,v)
     if not H.slots then return "native" end
     local ptr=H.slots+(key=="h" and 0 or 24)
     local t=H.snapshot()
-    if not H.same(s,t) or t[key].human or H.int(t.game+0x116C,4)~=1
+    if not in_active_match or not match_period or match_period<1 or match_period>=3
+       or not H.same(s,t) or t[key].human or H.int(t.game+0x116C,4)~=1
        or type(v)~="number" or v%1~=0 or v<0 or v>4 then
         memory.write(ptr+20,memory.pack("i32",255))
         return "native"
@@ -1434,7 +1663,7 @@ function H.publish35(s,key,id,v)
     if x.level~=v then
         q.miss=q.miss or tick
         q.ok=false
-        return tick-q.miss>36 and "drift" or "sync"
+        return tick-q.miss>72 and "drift" or "sync"
     end
     q.miss=nil
     if tick<=q.start then return "checking" end
@@ -1448,6 +1677,7 @@ end
 function H.applyPlayRows(flow)
     local s=H.live
     if not has_vanilla_backup or not CPU.enabled or CPU.fault or not s
+       or not in_active_match or not match_period or match_period<1 or match_period>=3
        or (DIFFICULTY_NAMES[current_difficulty] and current_difficulty<3)
        or not flow or not flow.frame or flow.frame-flow.started<60
        or (s.h.human and s.a.human) then
@@ -1460,7 +1690,9 @@ function H.applyPlayRows(flow)
     end
     local both=not s.h.human and not s.a.human
     local owner=both and flow.owner or nil
-    local key=sideKey(s.h,home_id).." "..sideKey(s.a,away_id).." "..(owner or 0)..(flow.nearBox and "B" or "")
+    local ad=current_ctx and current_ctx.fox_adapt
+    local ak=ad and string.format("%d%d%d",math.floor(ad.desperation*4+0.5),math.floor(ad.press_react*2+0.5),math.floor(ad.wing_react*2+0.5)) or "-"
+    local key=sideKey(s.h,home_id).." "..sideKey(s.a,away_id).." "..(owner or 0)..(flow.nearBox and "B" or "").." "..ak
     if CPU.key==key then return end
 
     local home=not s.h.human and CPU.identity(home_info,s.h)
@@ -1637,23 +1869,31 @@ function H.drive(s,key,id,level,choice)
     local matched_kind="live"
     if not x.human then
         local function issue(field,off,val,actual)
+            local tick=H.int(s.game+0x1198,4) or 0
             local q=z[field]
             if not q or q.v~=val then
-                q={v=val,n=0,seen=0}
+                q={v=val,n=0,seen=0,logged=false}
                 z[field]=q
             end
             if actual==val then
                 q.seen=q.seen+1
-                if q.seen>=3 then q.n=0 q.wait=nil end
-                if q.seen==2 and q.n>0 then logf("Team %d %s confirmed %d",id,field,val) end
+                if q.seen>=3 then q.wait=nil end
+                if q.seen==2 and q.n>0 and not q.logged then
+                    q.logged=true
+                    z.preset_cd_until=tick+1800
+                    logf("Team %d %s confirmed %d (cd 1800t, total %d/8)",id,field,val,z.preset_writes or 0)
+                end
                 return q.seen>=2 and "OK" or "checking"
             end
             q.seen=0
+            if (z.preset_writes or 0)>=8 then return "cap" end
             if q.n>=3 then return "native override" end
+            if z.preset_cd_until and tick<z.preset_cd_until and q.n==0 then return "cooldown" end
             if q.wait and q.wait>0 then q.wait=q.wait-1 return "pending" end
             if H.put(s,key,off,val) then
                 q.n=q.n+1 q.wait=3
-                logf("Team %d %s request %d attempt %d",id,field,val,q.n)
+                z.preset_writes=(z.preset_writes or 0)+1
+                logf("Team %d %s request %d attempt %d (total %d/8)",id,field,val,q.n,z.preset_writes)
                 return "pending"
             end
             return "buffer busy"
@@ -1684,9 +1924,13 @@ function H.drive(s,key,id,level,choice)
 end
 
 
-local function clear_match_session_state()
+local function clear_match_session_state(no_write)
     Coach.finish("interrupted")
-    if in_active_match then H.applyPlayRows(nil) end
+    if no_write then
+        CPU.key=nil
+    elseif in_active_match then
+        H.applyPlayRows(nil)
+    end
     H.reset()
     in_active_match = false
     mgr_seen_live_in_match = false
@@ -2313,7 +2557,7 @@ function H.installShots()
     local t={
         addr=addr, current="native",
         native=table.concat(native),
-        open=limits(0.72,0.87,14,33,62),
+        open=limits(0.66,0.83,19,38,66),
         marked=limits(0.84,0.94,9,23,48),
     }
     local initial=selective and t.native or limits(0.30,0.3827,26,67.5,82)
@@ -2359,6 +2603,8 @@ function M.init(ctx)
     local ok35,on35=pcall(H.install35)
     logf("3.5 mentality arbitration %s",ok35 and on35 and "active" or "unavailable - native")
     H.installPass()
+    local passOK=pcall(H.receiver.install)
+    if not passOK then logf("Receiver screen initialization failed") end
     -- Apply Legend AI Native Fixes (Jump Table Expansion, Dispatcher Patch, Hardware Immunity)
     apply_legend_ai_fix_1()
     apply_legend_ai_fix_2()
@@ -2374,9 +2620,17 @@ function M.init(ctx)
 
     in_active_match=false
     ctx.register("set_teams",M.set_teams)
+    ctx.register("context_reset",M.context_reset)
     ctx.register("display_frame",M.display_frame)
     is_initialized=true
-    logf("FHE 3.7.1-test ready | %s | CPU P1/P3 and mentality",detected_env=="fl27" and "FL27" or "Steam PES 2021")
+    logf("FHE 3.7.3-test ready | %s | CPU P1/P3 and mentality",detected_env=="fl27" and "FL27" or "Steam PES 2021")
+end
+
+function M.context_reset(ctx)
+    if ctx then ctx.fox_cpu_info = nil end
+    H.release35()
+    clear_match_session_state(true)
+    H.note="Menu / context reset"
 end
 
 function M.set_teams(ctx, home, away)
@@ -2397,6 +2651,7 @@ function M.set_teams(ctx, home, away)
 
     home_info = get_team_info(home)
     away_info = get_team_info(away)
+    if ctx then ctx.fox_cpu_info = { home = home_info, away = away_info } end
 
     home_profile_id = home_info.profile or 4
     away_profile_id = away_info.profile or 4
@@ -2657,7 +2912,7 @@ function H.fluid(s,h,a)
         f={period=match_period,started=stamp,age=0,loose=0} H.flow=f
     end
     if f.frame==stamp then return nil,nil,"Clock stopped | "..(f.label or "waiting"),true end
-    if f.frame and stamp-f.frame>36 then
+    if f.frame and stamp-f.frame>72 then
         f={period=match_period,started=stamp,age=0,loose=0} H.flow=f
     end
     local x,y,z,id,sign=H.readBall(s,stamp)
@@ -2692,8 +2947,9 @@ function H.fluid(s,h,a)
         if f.loose>5 then f.owner=nil f.zone=nil end
     end
     H.observe(s,owner,x,z,sign)
-    local function adapt(side,base,profile)
-        if not f.owner or (owner and owner~=f.owner) then return base end
+    local same_ctx=f.baseH==h and f.baseA==a and f.hs==home_score and f.as==away_score
+    local function adapt(side,base,profile,prev)
+        if not f.owner or (owner and owner~=f.owner) then return prev or base end
         local ours=side==f.owner
         local gap=(home_score-away_score)*(side==1 and 1 or -1)
         local late=match_time>=75 or match_period>=3
@@ -2701,13 +2957,23 @@ function H.fluid(s,h,a)
         local target=base
         if ours then
             if f.zone<0 then target=1
-            elseif f.zone==0 then target=2
+            elseif f.zone==0 then target=base
             else target=3 end
             if profile and profile.atk_style==0 and f.zone<0 then target=2 end
         elseif f.zone==1 then target=1
-        elseif f.zone==0 then target=2
+        elseif f.zone==0 then target=base
         elseif profile and is_team_agg_press(profile) and gap<=0 then target=3
         else target=2 end
+        -- Score response. Leave endgame, presets, pass and shot logic alone.
+        if match_period<=2 and match_time<60 then
+            if gap<0 then
+                -- Don't retreat into blue when chasing. Commit in midfield at -2.
+                target=math.max(target,2)
+                if gap<=-2 and ours and f.zone==0 then target=3 end
+            elseif gap==0 and match_time<30 and base==2 and profile and not is_team_low_block(profile) then
+                target=math.max(target,2)
+            end
+        end
         if late and gap<0 then target=math.max(target,base) end
         if late and gap>0 then target=math.min(target,base) end
         return math.max(base-1,math.min(base+1,target))
@@ -2715,19 +2981,18 @@ function H.fluid(s,h,a)
     f.label=string.format("XYZ %.1f %.1f %.1f | %s | %s",x,y,z,
         live and ((owner==1 and "H" or "A")..id) or "loose",
         f.owner and ((f.owner==1 and "Home " or "Away ")..({"build","middle","final"})[f.zone+2]) or "transition")
-    local hl,al=adapt(1,h,teams_db[home_id]),adapt(2,a,teams_db[away_id])
-    -- Keep control unknown on a loose ball. Hold the last level, never the owner.
+    local hl=adapt(1,h,teams_db[home_id],same_ctx and f.lastH or nil)
+    local al=adapt(2,a,teams_db[away_id],same_ctx and f.lastA or nil)
+    -- Keep control unknown on a loose ball or flip. Hold the last level across all tiers, never the owner.
     if live then f.lastControl=stamp end
     if not live then f.waiting=true end
     if live and f.age>=2 then f.waiting=false end
-    if f.waiting and f.lastControl and stamp-f.lastControl<90 and f.lastH
-       and f.baseH==h and f.baseA==a and f.hs==home_score and f.as==away_score then
-        if (f.lastH==2 and hl==3) or (f.lastH==3 and hl==2) then hl=f.lastH end
-        if (f.lastA==2 and al==3) or (f.lastA==3 and al==2) then al=f.lastA end
+    if f.waiting and same_ctx then
+        if f.lastH then hl=f.lastH end
+        if f.lastA then al=f.lastA end
     end
-    local can_dwell=f.baseH==h and f.baseA==a and f.hs==home_score and f.as==away_score
-    if can_dwell and f.lastH and f.changeH and stamp-f.changeH<108 and math.abs(hl-f.lastH)==1 then hl=f.lastH end
-    if can_dwell and f.lastA and f.changeA and stamp-f.changeA<108 and math.abs(al-f.lastA)==1 then al=f.lastA end
+    if same_ctx and f.lastH and f.changeH and stamp-f.changeH<108 and math.abs(hl-f.lastH)==1 then hl=f.lastH end
+    if same_ctx and f.lastA and f.changeA and stamp-f.changeA<108 and math.abs(al-f.lastA)==1 then al=f.lastA end
     if hl~=f.lastH then f.changeH=stamp end
     if al~=f.lastA then f.changeA=stamp end
     f.lastH,f.lastA,f.baseH,f.baseA,f.hs,f.as=hl,al,h,a,home_score,away_score
@@ -2737,6 +3002,7 @@ end
 function M.display_frame(ctx)
     if not engine_enabled or not H.ready then return end
     frame_counter=(frame_counter+1)%12
+    if frame_counter%3==0 then H.receiver.poll(ctx) end
     if frame_counter~=0 then
         if frame_counter%3==0 and H.flow and H.flow.checkShots and H.live then
             H.pollShot(ctx)
@@ -2801,12 +3067,19 @@ function M.display_frame(ctx)
     local h=H.drive(s,"h",home_id,hl,H.tactic(s,"h",home_quick_preset))
     local a=H.drive(s,"a",away_id,al,H.tactic(s,"a",away_quick_preset))
     H.applyPlayRows(H.flow)
-    H.note=H.panel("Home  "..h.."\nAway  "..a.."\n"..tele.." | Pass "..H.pass
+    H.note=H.panel("Home  "..h.."\nAway  "..a.."\n"..tele.." | Pass "..H.pass..(H.receiver.label and " "..H.receiver.label or "")
         ..(H.shots and " | Shot "..H.shots.current or ""))
 end
 function M.key_down(ctx,key)
     if key==0x39 then H.show=not H.show return true end
     if not H.ready then return false end
+    if key==0x52 and H.receiver.data then
+        H.receiver.on=not H.receiver.on
+        H.receiver.clear() H.receiver.report=nil
+        H.receiver.label=H.receiver.on and "R on" or "R off"
+        logf("CPU receiver screen %s",H.receiver.label)
+        return true
+    end
     if key==0x43 and detected_env=="fl27" and engine_enabled then
         local was=H.coach
         local s=H.snapshot()
@@ -2856,7 +3129,7 @@ function M.overlay_on(ctx)
     mode=mode..(H.coach and " | C COACH BOTH ON" or " | C Coach both OFF")
     local difficulty=DIFFICULTY_NAMES[current_difficulty]
     local tuning=CPU.fault and "conflict" or not CPU.enabled and "off" or CPU.status
-    return string.format("Movement Project | FHE 3.7.1 | %s | %d'  %d - %d | OVR %d / %d\n%s\n2 Row log   3 CpuLevel %s | %s\n4 Dynamics   5 P3 test   6 Presets %s   7 Stats   8 Mentality %s   9 HUD   0 Duel %s",
+    return string.format("Movement Project | FHE 3.7.3-test | %s | %d'  %d - %d | OVR %d / %d\n%s\n2 Row log   3 CpuLevel %s | %s\n4 Dynamics   5 P3 test   6 Presets %s   7 Stats   8 Mentality %s   9 HUD   0 Duel %s",
         mode,match_time,home_score,away_score,home_ovr or 0,away_ovr or 0,(Coach.status and Coach.status.."\n" or "")..H.note,difficulty or "unknown",tuning,
         H.quick and "on" or "off",H.levels and "on" or "off",duel_neutralizer_enabled and "on" or "off")
 end

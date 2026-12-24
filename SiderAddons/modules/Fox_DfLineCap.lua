@@ -1,22 +1,22 @@
--- FL27_DfLineCap.lua v0.3-test - Guarded, toggleable DF target line cap test (FL27 & Steam PES 2021)
+-- Fox_DfLineCap.lua v0.4-test - Guarded, toggleable DF target line cap test (FL27 & Steam PES 2021)
 -- Staged standalone Sider module (does NOT modify FL_2027.exe / PES2021.exe, dt18, or FHE 3.5).
 -- Hooks BOTH CalcDfTargetLineX upper-clamp sites via dedicated RWX codecaves:
 --   Site A: FL27 +0x5FA446 / Steam +0x5FA886 (19B, writes TeamData+0x7B14)
 --           Stock clamps xmm6 <= 0.0f.  Cave A clamps xmm6 <= (0.0 + delta).
 --   Site B: FL27 +0x5FBBCA / Steam +0x5FC00A (17B, writes TeamData+0x7B50)
 --           Stock clamps xmm2 <= 2.0f.  Cave B clamps xmm2 <= (2.0 + delta).
--- Default delta = 0.0m (exact stock behavior). Zero shared .rdata edits.
+-- FL27 starts at +8m. Steam retains stock. Zero shared .rdata edits.
 --
 -- Controls (no conflict with FHE [4-0] or Fluidity [F5-F9]):
 --   [F10] Cycle delta: 0.0 (stock) -> 4.0 -> 6.0 -> 8.0 -> 10.0 -> 12.0 -> 0.0
 --   [F11] Toggle hooks: restore exact original 19B + 17B / re-apply both codecaves
 
-local M = { version = "0.3.1-test" }
+local M = { version = "0.4-test" }
 
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
-local has_real_pcall = (_G.pcall ~= nil)
-local pcall = _G.pcall or function(fn, ...)
+local has_real_pcall = (pcall ~= nil or _G.pcall ~= nil)
+local pcall = pcall or _G.pcall or function(fn, ...)
     local ok, res = true, fn(...)
     return ok, res
 end
@@ -91,7 +91,7 @@ local state = {
 }
 
 local function logf(fmt, ...)
-    if log then log("[FL27-DfLineCap] " .. string.format(fmt, ...)) end
+    if log then log("[Fox-DfLineCap] " .. string.format(fmt, ...)) end
 end
 
 local function ensure_ffi()
@@ -383,6 +383,54 @@ function M.key_down(ctx, key)
     end
 end
 
+local dt18_info = { logged = false, label = "" }
+local function read_dt18_u64(a)
+    local b = memory.read(a, 8)
+    if not b or #b ~= 8 then return 0 end
+    return to_num(memory.unpack("u64", b)) or 0
+end
+local function dt18_obj(idx)
+    if env_label ~= "FL27" or idx < 0 or idx >= 234 then return nil end
+    local mgr = read_dt18_u64(state.base + 0x37f4808)
+    if mgr < 65536 then return nil end
+    local tbl = read_dt18_u64(mgr)
+    if tbl < 65536 then return nil end
+    local ent = read_dt18_u64(tbl + idx * 8)
+    if ent < 65536 then return nil end
+    local obj = read_dt18_u64(ent + 8)
+    if obj < 65536 then return nil end
+    return obj
+end
+local function dt18_i32(o, off)
+    local b = memory.read(o + off, 4)
+    return (b and #b == 4) and memory.unpack("i32", b) or nil
+end
+local function dt18_f32(o, off)
+    local b = memory.read(o + off, 4)
+    return (b and #b == 4) and memory.unpack("f", b) or nil
+end
+local function poll_dt18() do return "" end -- crash test: dt18 readout off
+    if env_label ~= "FL27" then return "" end
+    local bp = dt18_obj(183) -- team/baseposition
+    if not bp then return "" end
+    local dfL = dt18_i32(bp, 0x13c)
+    local fdd = dt18_f32(bp, 0x184)
+    local sld = dt18_i32(bp, 0x308)
+    local pa = dt18_i32(bp, 0x23c)
+    local pb = dt18_i32(bp, 0x240)
+    if not dfL or not pb then return "" end
+    local bad_pb = (pb > 100000 or pb < -100000)
+    dt18_info.label = bad_pb
+        and string.format("dt18 dfL=%d pred=BUG(%d)", dfL, pb)
+        or string.format("dt18 dfL=%d pred=%d fdd=%.1f", dfL, pb, fdd or 0)
+    if not dt18_info.logged then
+        dt18_info.logged = true
+        logf("Live dt18 baseposition: dfLine=%d slowDownDf=%d forceDashDf=%.2f predBase=%d%s predAdj=%d (0x5bd85b mul -0.0f)",
+            dfL, sld or -1, fdd or -1, pb, bad_pb and " [FLOAT_IN_INT BUG!]" or "", pa or -1)
+    end
+    return dt18_info.label
+end
+
 function M.overlay_on(ctx)
     local d = DELTAS[state.delta_idx]
     local tag
@@ -391,7 +439,9 @@ function M.overlay_on(ctx)
     else
         tag = state.status:upper()
     end
-    return string.format("DF Line Cap v%s [%s] | %s | %s | [F10] cap  [F11] hook/stock", M.version, env_label, tag, state.note)
+    local dt = poll_dt18()
+    return string.format("DF Line Cap v%s [%s] | %s | %s%s | [F10] cap  [F11] hook/stock",
+        M.version, env_label, tag, state.note, dt ~= "" and (" | " .. dt) or "")
 end
 
 function M.init(ctx)
@@ -403,9 +453,11 @@ function M.init(ctx)
         logf("Unsupported EXE (%s); no hooks applied.", tostring(ctx and ctx.exe_name))
         return
     end
+    if env=="fl27" then state.delta_idx=4 end -- allow settled CB support past halfway
     ctx.register("key_down", M.key_down)
     ctx.register("overlay_on", M.overlay_on)
     M.apply()
+    pcall(poll_dt18)
 end
 
 return M

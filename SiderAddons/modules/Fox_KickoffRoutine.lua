@@ -1,7 +1,7 @@
--- FL27_KickoffRoutine.lua v0.3.1-test - CPU-only PSG-style kickoff routine (FL27 & Steam PES 2021)
+-- Fox_KickoffRoutine.lua v0.3.1-test - CPU-only PSG-style kickoff routine (FL27 & Steam PES 2021)
 -- Standalone Sider module (does NOT modify FL_2027.exe / PES2021.exe on disk, dt18, FHE 3.5, or DfLineCap).
 --
--- Behavior for configured CPU teams only (default list in FL27_KickoffRoutine_teams.txt):
+-- Behavior for configured CPU teams only (default list in Fox_KickoffRoutine_teams.txt):
 --   1) Detects kickoff (ball near 0,0) when kicker belongs to a configured CPU team.
 --   2) Waits for Touch 1 (kickoff pass back to a teammate behind the ball).
 --   3) Arms Touch 2 receiver so Hook 1 (ThinkUnitEval @ 0x211EED6, 17B) forces CLEAR (kind=5)
@@ -10,24 +10,24 @@
 --   4) Immediately disarms both hooks and applies a temporary 12s high-press man-marking window
 --      (via CPU TeamContext+0x889C w-copy) on up to 4 ball-side attackers, then restores original slots.
 --
--- Team & power config: SiderAddons\modules\FL27_KickoffRoutine_teams.txt
+-- Team & power config: SiderAddons\modules\Fox_KickoffRoutine_teams.txt
 -- Controls (no conflict with FHE [4-0], Fluidity [F5-F9], or DfLineCap [F10-F11]):
 --   [Insert] Toggle kickoff routine ON / OFF (default: ON)
 --   [Delete] Toggle native hooks / exact stock rollback (17B + 21B)
---   [Home]   Reload FL27_KickoffRoutine_teams.txt live
+--   [Home]   Reload Fox_KickoffRoutine_teams.txt live
 --   [End]    Cycle launch power (1.00 -> 1.15 -> 1.28 -> 1.40 -> 1.55)
 
-local M = { version = "0.3.2-test" }
+local M = { version = "0.3.3-test" }
 
 local memory = _G.memory or memory
 local ffi = _G.ffi or ffi
 local has_real_pcall = (_G.pcall ~= nil)
-local pcall = _G.pcall or function(fn, ...)
+local pcall = pcall or _G.pcall or function(fn, ...)
     local ok, res = true, fn(...)
     return ok, res
 end
 
--- Default configured CPU team IDs (overridden by FL27_KickoffRoutine_teams.txt)
+-- Default configured CPU team IDs (overridden by Fox_KickoffRoutine_teams.txt)
 local DEFAULT_TEAMS = {
     [114] = true, -- Paris Saint-Germain
     [181] = true, -- Olympique Lyonnais
@@ -203,7 +203,7 @@ local state = {
 for k, v in pairs(DEFAULT_TEAMS) do state.teams[k] = v; state.team_count = state.team_count + 1 end
 
 local function logf(fmt, ...)
-    if log then log("[FL27-Kickoff] " .. string.format(fmt, ...)) end
+    if log then log("[Fox-Kickoff] " .. string.format(fmt, ...)) end
 end
 
 local function ensure_ffi()
@@ -249,32 +249,54 @@ local function get_base()
     return 0x140000000
 end
 
+-- ReadProcessMemory returns failure on a freed page; memory.read would crash the game.
+local safe_read_fn
+local function safe_read(addr, len)
+    if safe_read_fn == nil then
+        safe_read_fn = false
+        if ensure_ffi() then
+            pcall(ffi.cdef, [[int __stdcall ReadProcessMemory(void*, const void*, void*, size_t, size_t*);]])
+            local rpm = ffi.C.ReadProcessMemory
+            local proc = ffi.cast("void*", -1)
+            local buf = ffi.new("uint8_t[3072]")
+            local n = ffi.new("size_t[1]")
+            safe_read_fn = function(a, l)
+                if a < 65536 or a >= 0x7ffffffff000 or l < 1 or l > 3072 then return nil end
+                if rpm(proc, ffi.cast("void*", a), buf, l, n) == 0 or tonumber(n[0]) ~= l then return nil end
+                return ffi.string(buf, l)
+            end
+        end
+    end
+    if safe_read_fn then return safe_read_fn(addr, len) end
+    return nil
+end
+
 local function r_u64(addr)
-    local b = memory.read(addr, 8)
+    local b = safe_read(addr, 8)
     if not b or #b ~= 8 then return 0 end
     return to_num(memory.unpack("u64", b)) or 0
 end
 
 local function r_u32(addr)
-    local b = memory.read(addr, 4)
+    local b = safe_read(addr, 4)
     if not b or #b ~= 4 then return 0 end
     return memory.unpack("u32", b)
 end
 
 local function r_i32(addr)
-    local b = memory.read(addr, 4)
+    local b = safe_read(addr, 4)
     if not b or #b ~= 4 then return 0 end
     return memory.unpack("i32", b)
 end
 
 local function r_f32(addr)
-    local b = memory.read(addr, 4)
+    local b = safe_read(addr, 4)
     if not b or #b ~= 4 then return 0.0 end
     return memory.unpack("f", b)
 end
 
 local function r_i8(addr)
-    local b = memory.read(addr, 1)
+    local b = safe_read(addr, 1)
     if not b or #b ~= 1 then return 0 end
     local v = string.byte(b, 1)
     if v >= 128 then return v - 256 end
@@ -282,7 +304,7 @@ local function r_i8(addr)
 end
 
 local function r_vec3(addr)
-    local b = memory.read(addr, 12)
+    local b = safe_read(addr, 12)
     if not b or #b ~= 12 then return nil end
     return memory.unpack("f", string.sub(b, 1, 4)),
            memory.unpack("f", string.sub(b, 5, 8)),
@@ -300,7 +322,7 @@ end
 local function read_human_owners(m)
     local p = ref_body(m + 0x168, 4)
     if p == 0 then return nil end
-    local b = memory.read(p, 24 * 0x74)
+    local b = safe_read(p, 24 * 0x74)
     if not b or #b ~= 24 * 0x74 then return nil end
     local h, a = false, false
     for i = 0, 23 do
@@ -321,7 +343,7 @@ local function load_team_list(ctx)
     if not io or not io.open then return 0 end
     local dir = (ctx and ctx.sider_dir) or (state.last_ctx and state.last_ctx.sider_dir) or ""
     if dir ~= "" and dir:sub(-1) ~= "\\" and dir:sub(-1) ~= "/" then dir = dir .. "\\" end
-    local path = dir .. "modules\\FL27_KickoffRoutine_teams.txt"
+    local path = dir .. "modules\\Fox_KickoffRoutine_teams.txt"
     local ok, f = pcall(io.open, path, "r")
     if not ok or not f then return 0 end
     local custom = {}
@@ -657,6 +679,19 @@ local function calc_corner_angle(bx, bz, ko_dir, flank, half_len, half_wid)
     return wrap360(math.atan2(dx, dz) * (180.0 / math.pi))
 end
 
+local function in_kickoff_shape(m, side, dir)
+    for pid = 0, 21 do
+        local pm = ref_body(m + 0x1DC0 + 40 * pid, 4)
+        if pm == 0 then return false end
+        local px = r_vec3(pm + 0x55C)
+        if not px then return false end
+        local own = ((pid >= 11) and 1 or 0) == side
+        if own and px * dir > 1.5 then return false end
+        if not own and px * dir < -1.5 then return false end
+    end
+    return true
+end
+
 local function apply_corner_press(m, ko_side, ko_dir, flank, half_len, half_wid)
     local res = r_u64(m + 0x1910 + 0x28 * ko_side + 16)
     if res == 0 then return end
@@ -664,7 +699,7 @@ local function apply_corner_press(m, ko_side, ko_dir, flank, half_len, half_wid)
     if tb == 0 then return end
     local w_addr = tb + 0xC148 + 0x889C
     if not state.saved_889c then
-        local orig = memory.read(w_addr, 44)
+        local orig = safe_read(w_addr, 44)
         if not orig or #orig ~= 44 then return end
         state.saved_889c = orig
         state.saved_889c_addr = w_addr
@@ -726,6 +761,8 @@ local function apply_corner_press(m, ko_side, ko_dir, flank, half_len, half_wid)
 end
 
 function M.context_reset(ctx)
+    state.home_id = nil
+    state.away_id = nil
     disarm()
     clear_press_marks_no_write()
     state.phase = "IDLE"
@@ -738,6 +775,7 @@ end
 function M.set_teams(ctx, home, away)
     state.home_id = home
     state.away_id = away
+    clear_press_marks_no_write()
     reset_sm()
 end
 
@@ -747,9 +785,12 @@ function M.display_frame(ctx)
         state.idle_div = (state.idle_div + 1) % 6
         if state.idle_div ~= 0 then return end
     end
-    local hid = state.home_id or (ctx and ctx.home_team)
-    local aid = state.away_id or (ctx and ctx.away_team)
-    if not hid or not aid then return end
+    local hid = ctx and ctx.home_team
+    local aid = ctx and ctx.away_team
+    if not hid or not aid then
+        M.context_reset(ctx)
+        return
+    end
     if not state.teams[hid] and not state.teams[aid] then return end
 
     local m = r_u64(state.base + MATCH_MGR_RVA)
@@ -788,6 +829,7 @@ function M.display_frame(ctx)
                     local tr = ref_body(m + 0x1910 + 0x28 * side, 4)
                     local d = (tr ~= 0) and r_i8(tr + 0x254) or (side == 0 and 1 or -1)
                     if d ~= 1 and d ~= -1 then d = (side == 0 and 1 or -1) end
+                    if not in_kickoff_shape(m, side, d) then return end
                     state.phase = "ARMED_KO"
                     state.ko_side = side
                     state.ko_dir = d
