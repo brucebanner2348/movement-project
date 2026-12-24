@@ -1,61 +1,44 @@
-# Movement Project
+# Movement Project — 1.0 Christmas Build
 
-Sider Lua modules, tools, and technical docs for PES / SP Football Life gameplay, AI, ball physics, camera, and movement modding.
+Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scripts, and tools for PES 2021 / SP Football Life 2027.
 
-- **Currently supported:** SP Football Life 2027 (`FL_2027.exe`) and Steam PES 2021 (`1.07.01` / `1.07.02`).
+- **Release:** `MOVEMENTPROJECT1.0-ChristmasBuild`
+- **Supported:** SP Football Life 2027 (`FL_2027.exe`) and Steam PES 2021 (`1.07.01` / `1.07.02`).
 - **Planned:** PES 2017 and PES 2019 versions.
 - ## YouTube Gameplay videos and mod updates: [Watch on YouTube](https://www.youtube.com/channel/UC4rm8b_NxoWLgds1Mt7EBFw)
 
 
-> **Honest status note:** All Steam PES 2021 offsets are statically verified against `PES2021.exe` — Steam runtime testing has not yet been performed. Experimental modules are marked `-test`.
+> **Honest status note:** All 6 bundled modules and LiveCPK assets are **live verified in-game on FL27** with zero Lua errors and the TLSF `0x003FDAC6` / `0x003FE2CD` return-to-menu UAF crashes fixed. Steam PES 2021 offsets are statically verified (runtime testing pending); the 5 FL27-only submodules inside `CarryLab` / `PhysicsLab` are signature-guarded and skip safely on Steam.
 
-## Module Guide (HTML & PDF)
-- [`docs/Movement_Project_Module_Guide.html`](docs/Movement_Project_Module_Guide.html) — full visual guide explaining what every module does, how it works, hotkeys, load order, and known issues.
-- [`docs/Movement_Project_Module_Guide.pdf`](docs/Movement_Project_Module_Guide.pdf) — printable PDF edition of the module guide.
+## Modules (`SiderAddons/modules/` — 6 files, merged from 13)
 
-## Modules (`SiderAddons/modules/`)
+| Module | Contents | Steam 1.07.02 | Status |
+|---|---|---|---|
+| `FoxEngine_PrecisionUnlocker.lua` | Camera node lock & 60Hz command polling unthrottle | Dual-build | Live verified on FL27 |
+| `Fox_FreeHeartBundle.lua` | `FreeHeartEngine_Organic` 3.7.3-test + `ParallelMark` 0.5.0-test *(TLSF UAF crash fixed, substitution-safe recovery, back-5/P2 wide marking)* + `DfLineCap` | Dual-build | Live verified on FL27 |
+| `Fox_KickoffRoutine.lua` + `Fox_KickoffRoutine_teams.txt` | CPU-only corner-flag kickoff routine (`[Ins]`/`[Del]`/`[Home]`/`[End]`) | Dual-build | Live verified on FL27 |
+| `Fox_CarryLab.lua` | `AnalogCarry` 0.4.1 (`[A]`/`[B]`/`[T]`) + `CPUCarryLab` 0.5.0 / AdaptiveCPU (`[K]`/`[J]`/`[L]`/`[F]`/`[G]`) + `DefenderGear` 0.1.0 (`[F7]`/`[F8]`) | DefenderGear dual; others sig-guarded | Live verified on FL27 |
+| `Fox_PhysicsLab.lua` | `BallPhysics` 0.1.0 (`[U]`) + `PassLab` 0.1 (`[P]`) + `ShootLab` 0.1.0 (`[Y]`) + `CameraLab` 0.2.1 (`[V]`) | BallPhysics dual; others sig-guarded | Live verified on FL27 |
+| `Fox_MatchRecorder.lua` | Solo CSV match telemetry recorder | Dual-build | Live verified on FL27 |
 
-Active modules in live `sider.ini` are listed first, followed by optional/parked modules. All `FL27_*.lua` module names were renamed to `Fox_*.lua` as of 24 Dec 2026.
+## Additional Included Assets
+- **`SiderAddons/livecpk/root/`:** `body_anime_file0..9.mtar` (201-clip missing PES17/18/19 semantic alias pack: 83 lossless raw-spliced PES17 + 118 native PES18/19), `AnimeTable`, `Mbinfo`, `constant_*.bin`, and manual cursor/target textures.
+- **`save/EDIT00000000`:** Optional FL27 edit file (10.49 MB). **Back up your own save first.**
+- **`SiderAddons/modules/FreeHeartEngine/`:** `presets.txt` and `teams.txt`.
 
-| Module | Version | SHA-256 (12) | Default / Hotkeys | Status |
-|---|---|---|---|---|
-| `FoxEngine_PrecisionUnlocker.lua` | `2.2` | `59CE7ED964FD` | Camera 60 Hz node lock & 2 command-polling unthrottle branches (no hotkeys) | Active in `sider.ini` |
-| `FreeHeartEngine_Organic.lua` | `3.7.3-test` | `639CB3D33AAE` | `[2]` audit · `[3]` CpuLevel · `[4]` dynamics · `[5]` P3 test · `[6]` preset · `[8]` mentality · `[9]` panel · `[0]` duel · `[R]` receiver checks · includes `context_reset` teardown fix | Active in `sider.ini` |
-| `Fox_AdaptiveCPU.lua` | `0.1.0` | `7A76772DE4BE` | `[F]` Adaptive CPU ON/OFF · `[G]` desperate tackle ON/OFF (outside box only); publishes `ctx.fox_adapt` | Active in `sider.ini` *(known `uz` nil bug on line 412)* |
-| `Fox_DfLineCap.lua` | `0.4-test` | `21B7EFB5D2A8` | `[F10]` cycle cap · `[F11]` native; guarded `CalcDfTargetLineX` caps | Active in `sider.ini` |
-| `Fox_KickoffRoutine.lua` + `Fox_KickoffRoutine_teams.txt` | `0.3.3-test` | `B607E7173B74` | `[Ins]` ON/OFF · `[Del]` rollback · `[Home]` reload · `[End]` power; CPU-only corner-flag kickoff routine with guarded `restore_press_marks` | Active in `sider.ini` |
-| `Fox_ParallelMark_0.5.0-test.lua` | `0.2.0-test` (FL27 `0.4.0` path) | `27FC34FA32FC` | `[PgUp]` ON/OFF · `[PgDn]` hook/unhook · `[G]` pass guard | Active in `sider.ini` |
-| `Fox_DefenderGear.lua` | `0.1.0` | `9FEBCCAB4BED` | Sequential off-ball defender gear governor (`1→2→3→4→3→2→1`) | Active in `sider.ini` |
-| `Fox_AnalogCarry.lua` | `0.4.1` | `1C58503B7051` | XInput 0 · `[A]` carry ON/OFF · `[B]` Blend (`OFF` / `HYBRID` / **`CLASSIC` default**) · `[T]` first-touch reception input | Active in `sider.ini` |
-| `Fox_CPUCarryLab.lua` | `0.4.1` | `9E08EAF0DCA7` | `[K]` carry mode · `[J]` HoldScan (`ctx.fox_adapt` aware) · `[L]` cycles `ST+SG` / `ST` / `OFF` | Active in `sider.ini` |
-| `Fox_PassLab.lua` | `0.1` | `976AE28201D4` | `[P]` cycles ground pass comparison (`Both`, `Native`, `Aim`, `Power`) | Active in `sider.ini` |
-| `Fox_BallPhysics.lua` | `0.1.0` | `CD6FAAACDBBD` | `[U]` cycles `FULL` (Aero+Roll) / `AERO` / `OFF` (Stock) | Active in `sider.ini` |
-| `Fox_ShootLab.lua` | `0.1.0` | `1F0B6340BFA4` | `[Y]` ON/OFF (convex finishing skill-gap curve, 9°–40° launch envelope, `0.55×` post/bar safety margin) | Active in `sider.ini` |
-| `Fox_CameraLab.lua` | `0.2.1` | `F2CC6AA10845` | `[V]` cycles `TV-PRO` / `TV-WIDE` / `CRISP` / `STOCK`; `bc_fov` rebased to `0x8A5B08` (fixes Stadium camera crash at `0x8A5B1A`) | Active in `sider.ini` |
-| `Fox_MatchRecorder.lua` | `1.2` | `DC2908B05D08` | Read-only CSV match telemetry recorder (zero game writes, stride 6 / stoppage stride 2) | Active in `sider.ini` |
-| `Fox_PassGuide.lua` | `0.1` | `23ADEE67D4A4` | `[G]` render gate (`0x20CB491`) · `[H]` Pad 0 directional guide flag | Commented out (optional prototype) |
-| `FoxLocomotion_Fluidity.lua` + `fox_locomotion.txt` | `2.0` | `CD434799CBF2` | Legacy standalone float/blend module (blend moved into `Fox_AnalogCarry.lua`) | Commented out (parked) |
+## Quick Install / Uninstall
+1. Download and extract **`MOVEMENTPROJECT1.0-ChristmasBuild.zip`** from the GitHub Releases page (or clone this repo).
+2. Double-click **`Install-Mod.bat`** — auto-detects `SiderAddons`, backs up `sider.ini`, copies all 6 modules + `FreeHeartEngine/` + `Fox_KickoffRoutine_teams.txt` + `livecpk/root/` (use `-SkipLiveCPK` to keep your own), verifies SHA-256, and replaces legacy module entries.
+3. *(Optional)* Back up your existing save and copy `save/EDIT00000000` to `Documents\SPGAME\Football Life\2027\save\`.
+4. To remove cleanly, double-click **`Uninstall-Mod.bat`**.
 
-## Key 24 Dec 2026 Fixes & Changes
-- **`FreeHeartEngine_Organic.lua` (`3.7.3-test`)**: Registered `context_reset`, guarded `H.put`/`H.publish35`/`H.applyPlayRows` with `in_active_match` and `1 <= match_period < 3`, added `no_write` teardown (`clear_match_session_state(true)`), and published `ctx.fox_cpu_info` / consumed `ctx.fox_adapt`. Note: version string remains `3.7.3-test`; verify `Registered for "context_reset" event` in `sider.log`.
-- **`Fox_CameraLab.lua` (`0.2.1`)**: Fixed `0xc0000005` crash at `FL_2027.exe+0x8A5B1A` when selecting Stadium (or any non-Broadcast) camera by rebasing `bc_fov` from `0x8A5B0D` (17B) to `0x8A5B08` (18B), preserving the `jne 0x8A5B1A` branch target.
-- **`Fox_AnalogCarry.lua` (`0.4.1`)**: Changed default Blend mode from `HYBRID` (`1`) to **`CLASSIC` (`2`)** and synced `blend_data+12` on init.
+## Key Fixes in 1.0 Christmas Build
+- **Fixed return-to-menu TLSF UAF crashes (`0x003FDAC6` / `0x003FE2CD`):** Added live `MatchManager` + `ball_vt` validation in `ParallelMark`'s `release()` and `markSide()`, switched `P.set_teams`, `P.display_frame` error path, and match-object change (`mi ~= S.mi or m ~= S.m`) to no-write `forgetMarks()`.
+- **Sider 7.3.3 sandbox-safe module bundling:** Merged 13 Lua files into 6 using isolated closures, `_safe_call()` (no load-time `pcall` crash), and direct `ctx.register` swap (no `setmetatable` dependency, preserves cross-module `ctx` fields).
+- **Dynamic image-base resolution:** Removed hardcoded `0x140000000` assumptions in favor of `_fl27_dyn_base()` (`GetModuleHandleA(nil)`).
+- **Verified PES17/18/19 → FL27 animations:** `14B` `0x7FFE` quiet-NaN placeholder fix + lossless `SplicePes17ToPes21` raw-channel splicing (`0` structural errors across all `4,389` MTAR entries).
 
-## LiveCPK Animation Mod (`SiderAddons/livecpk/root/`)
-16 animation files (`29.78 MB` total): 10 body MTARs (`FoxAnim/Body/body_anime_file0..9.mtar`), `AnimeTable/bin/`, and `Mbinfo/bin/`. Enable in `sider.ini` with `cpk.root = ".\livecpk\root"`.
-
-## Tools (`tools/`)
-- `tools/FHE_Edit_Tactics_Sync/` — Python GUI + CLI to sync real-world tactics into `EDIT00000000` via ESPN Soccer API and export `teams.txt` / `presets.txt` (supply your own `decrypter21.exe` and `FL_key.bin`).
-- `tools/PassLab/`, `tools/Receiver373/`, `tools/Shape38/` — reference assembly, notes, and offline test harnesses for PassLab, FHE 3.7.3 receiver checks, and ParallelMark.
-
-## Documentation (`docs/`)
-- `Movement_Project_Module_Guide.html` / `.pdf` — complete current guide to every module, hotkey, architecture, and known issue (24 Dec 2026)
-- `FL27_Engine_Technical_Reference.html` — pure game-side `FL_2027.exe` engine & data reference
-- `FHE_3.5_Technical_Breakdown.html` / `.pdf` — *archived 19 Dec FHE 3.5 snapshot*
-- `technical_documentation.md` / `.txt` — *archived 19 Dec FHE 3.5 snapshot*
-
-## Known Open Items
-- `Fox_AdaptiveCPU.lua` line 412 (`local ux, uz = pm and vec(pm + 0x55C)`) truncates `vec()`'s multiple return values to one value, causing `uz` nil errors in `sider.log` when the user owns the ball.
-- `[G]` keybind collision if `Fox_PassGuide.lua` is enabled alongside `Fox_AdaptiveCPU.lua` or `Fox_ParallelMark_0.5.0-test.lua`.
-- Do not run Bjama82's `FL27_Dynamic_Tactics.lua` / `FL27_Dynamic_Mentality.lua` alongside FHE `3.5+` (same offsets).
-- `FreeHeartEngine_Organic.lua` still has 3 FL27-specific telemetry vtable checks in `H.observe`/`H.fluid` for Steam runtime testing.
+## Documentation & Tools
+- `docs/FHE_3.5_Technical_Breakdown.html` / `.pdf`
+- `docs/technical_documentation.md` / `.txt`
+- `tools/FHE_Edit_Tactics_Sync/` — Python GUI + CLI to sync real-world tactics into `EDIT00000000`

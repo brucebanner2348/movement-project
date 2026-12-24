@@ -1,9 +1,6 @@
 *.bak*
 *.exe
-*.bin
-!SiderAddons/livecpk/root/**/*.bin
 *.zip
-EDIT00000000*
 cache/
 out/
 dist/
@@ -11,3 +8,8 @@ build/
 .build_venv/
 __pycache__/
 *.pyc
+# Allow LiveCPK and EDIT00000000 in this release
+!SiderAddons/livecpk/**
+!save/EDIT00000000
+*.bin
+!SiderAddons/livecpk/**/*.bin
