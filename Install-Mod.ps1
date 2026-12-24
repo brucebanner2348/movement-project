@@ -156,4 +156,3 @@ Write-Host ""
 Write-Host "Optional EDIT save included at: $(Join-Path $ScriptDir 'save\EDIT00000000')" -ForegroundColor Cyan
 Write-Host "Back up your own save first before copying it to Documents\SPGAME\Football Life\2027\save\." -ForegroundColor Cyan
 Write-Host "Installation complete! Launch FL_2027.exe / PES2021.exe via Sider." -ForegroundColor Green
-Write-Host "Support & submit optional MatchRecorder CSVs to help improve the AI: https://discord.gg/7J7ZEMQcJ" -ForegroundColor Cyan

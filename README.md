@@ -3,7 +3,6 @@
 Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scripts, and tools for PES 2021 / SP Football Life 2027.
 
 - **Release:** `MOVEMENTPROJECT1.0-ChristmasBuild`
-- **Support & Match Recordings (Discord):** https://discord.gg/7J7ZEMQcJ — get help or submit optional `Fox_MatchRecorder.lua` CSV logs to help improve the AI.
 - **Supported:** SP Football Life 2027 (`FL_2027.exe`) and Steam PES 2021 (`1.07.01` / `1.07.02`).
 - **Planned:** PES 2017 and PES 2019 versions.
 - ## YouTube Gameplay videos and mod updates: [Watch on YouTube](https://www.youtube.com/channel/UC4rm8b_NxoWLgds1Mt7EBFw)
@@ -20,7 +19,7 @@ Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scrip
 | `Fox_KickoffRoutine.lua` + `Fox_KickoffRoutine_teams.txt` | CPU-only corner-flag kickoff routine (`[Ins]`/`[Del]`/`[Home]`/`[End]`) | Dual-build | Live verified on FL27 |
 | `Fox_CarryLab.lua` | `AnalogCarry` 0.4.1 (`[A]`/`[B]`/`[T]`) + `CPUCarryLab` 0.5.0 / AdaptiveCPU (`[K]`/`[J]`/`[L]`/`[F]`/`[G]`) + `DefenderGear` 0.1.0 (`[F7]`/`[F8]`) | DefenderGear dual; others sig-guarded | Live verified on FL27 |
 | `Fox_PhysicsLab.lua` | `BallPhysics` 0.1.0 (`[U]`) + `PassLab` 0.1 (`[P]`) + `ShootLab` 0.1.0 (`[Y]`) + `CameraLab` 0.2.1 (`[V]`) | BallPhysics dual; others sig-guarded | Live verified on FL27 |
-| `Fox_MatchRecorder.lua` *(separate optional download)* | Solo CSV match telemetry recorder — submit logs on [Discord](https://discord.gg/7J7ZEMQcJ) to help improve the AI | Dual-build | Live verified on FL27 |
+| `Fox_MatchRecorder.lua` *(separate optional download)* | Solo CSV match telemetry recorder | Dual-build | Live verified on FL27 |
 
 ## Additional Included Assets
 - **`SiderAddons/livecpk/root/`:** `body_anime_file0..9.mtar` (201-clip missing PES17/18/19 semantic alias pack: 83 lossless raw-spliced PES17 + 118 native PES18/19), `AnimeTable`, `Mbinfo`, `constant_*.bin`, and manual cursor/target textures.
