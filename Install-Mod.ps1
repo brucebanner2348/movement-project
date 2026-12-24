@@ -73,7 +73,7 @@ if (-not (Test-Path $SiderIni)) {
 }
 
 Write-Host ""
-Write-Host "=== Movement Project 1.0 - Christmas Build Installer ===" -ForegroundColor Green
+Write-Host "=== Movement Project 1.1 - Christmas Build (AnimationMix Edition) Installer ===" -ForegroundColor Green
 Write-Host "Target: $SiderDir"
 if ($DryRun) { Write-Host "MODE: DRY RUN (no files modified)" -ForegroundColor Yellow }
 
@@ -90,7 +90,7 @@ if (-not $DryRun) {
     }
     $fheSrc = Join-Path $SrcModDir 'FreeHeartEngine'
     if (Test-Path $fheSrc) {
-        Copy-Item $fheSrc (Join-Path $DstModDir 'FreeHeartEngine') -Recurse -Force
+        New-Item -ItemType Directory -Force -Path (Join-Path $DstModDir 'FreeHeartEngine') | Out-Null; Copy-Item (Join-Path $fheSrc '*') (Join-Path $DstModDir 'FreeHeartEngine') -Recurse -Force
         Write-Host "  [OK] FreeHeartEngine/ data folder"
     }
     $koTeams = Join-Path $SrcModDir 'Fox_KickoffRoutine_teams.txt'
@@ -104,6 +104,21 @@ if (-not $DryRun) {
         New-Item -ItemType Directory -Force -Path $lcpkDst | Out-Null
         Copy-Item (Join-Path $lcpkSrc '*') $lcpkDst -Recurse -Force
         Write-Host "  [OK] livecpk\root\ (body_anime_file0..9.mtar, AnimeTable, Mbinfo, constant_*.bin)"
+    }
+}
+
+$guide = @(
+    '746B2CE21D3E5B15AF7631FF162F747EC847A5E4EED3D3D2EBAE7A48CA613236',
+    'B2CDFBD7DC3477845DC4EA137D0648E35061ECF16A37F68F059FE8C9A5269ABE',
+    'E834BF26A42F6B4963BE5A6DDD746E39EA34B0D326F04135DF5D69F9F11618B8'
+)
+$guideDir = Join-Path $SiderDir 'livecpk/root/Asset/model/game2d'
+if (Test-Path $guideDir) {
+    foreach ($f in Get-ChildItem $guideDir -Recurse -File) {
+        if ($guide -contains (Get-FileHash $f.FullName).Hash) {
+            if (-not $DryRun) { Move-Item $f.FullName ($f.FullName + '.mp_disabled') -Force }
+            Write-Host "  [OK] Disabled pass-guide texture: $($f.Name)"
+        }
     }
 }
 
