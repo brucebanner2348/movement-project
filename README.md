@@ -9,7 +9,7 @@ Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scrip
 - ## YouTube Gameplay videos and mod updates: [Watch on YouTube](https://www.youtube.com/channel/UC4rm8b_NxoWLgds1Mt7EBFw)
 
 
-> **Honest status note:** All 6 bundled modules and LiveCPK assets are **live verified in-game on FL27** with zero Lua errors and the TLSF `0x003FDAC6` / `0x003FE2CD` return-to-menu UAF crashes fixed. Steam PES 2021 offsets are statically verified (runtime testing pending); the 5 FL27-only submodules inside `CarryLab` / `PhysicsLab` are signature-guarded and skip safely on Steam.
+> **Honest status note:** All 6 bundled modules and LiveCPK assets are **live verified in-game on FL27** with zero Lua errors and the TLSF `0x003FDAC6` / `0x003FE2CD` return-to-menu UAF crashes fixed. Steam PES 2021 offsets are statically verified against `PES2021.exe` (runtime testing pending); `AnalogCarry` and `CPUCarryLab` inside `CarryLab` are currently FL27-only and skip safely on Steam.
 
 ## Modules (`SiderAddons/modules/` — 5 package modules + 1 optional standalone)
 
@@ -19,7 +19,7 @@ Sider Lua modules, LiveCPK animation/gameplay assets, save data, installer scrip
 | `Fox_FreeHeartBundle.lua` | `FreeHeartEngine_Organic` 3.7.3-test + `ParallelMark` 0.5.0-test *(TLSF UAF crash fixed, substitution-safe recovery, back-5/P2 wide marking)* + `DfLineCap` | Dual-build | Live verified on FL27 |
 | `Fox_KickoffRoutine.lua` + `Fox_KickoffRoutine_teams.txt` | CPU-only corner-flag kickoff routine (`[Ins]`/`[Del]`/`[Home]`/`[End]`) | Dual-build | Live verified on FL27 |
 | `Fox_CarryLab.lua` | `AnalogCarry` 0.4.1 (`[A]`/`[B]`/`[T]`) + `CPUCarryLab` 0.5.0 / AdaptiveCPU (`[K]`/`[J]`/`[L]`/`[F]`/`[G]`) + `DefenderGear` 0.1.0 (`[F7]`/`[F8]`) | DefenderGear dual; others sig-guarded | Live verified on FL27 |
-| `Fox_PhysicsLab.lua` | `BallPhysics` 0.1.0 (`[U]`) + `PassLab` 0.1 (`[P]`) + `ShootLab` 0.1.0 (`[Y]`) + `CameraLab` 0.2.1 (`[V]`) | BallPhysics dual; others sig-guarded | Live verified on FL27 |
+| `Fox_PhysicsLab.lua` | `BallPhysics` 0.1.0 (`[U]`) + `PassLab` 0.1 (`[P]`) + `ShootLab` 0.1.0 (`[Y]`) + `CameraLab` 0.2.1 (`[V]`) | **Dual-build (all 4/4)** | Live verified on FL27 |
 | `Fox_MatchRecorder.lua` *(separate optional download)* | Solo CSV match telemetry recorder | Dual-build | Live verified on FL27 |
 
 ## Additional Included Assets
