@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "notes": "Consistent test squad profiles for Arsenal and Chelsea, plus seeded reference players.",
+  "players": {
+    "William Saliba": { "team": "Arsenal", "archetype": "Enforcer_CB", "overrides": { "duel": { "back_to_goal_bully": 1.42, "jostle_resist": 1.38 } } },
+    "Gabriel Magalhaes": { "team": "Arsenal", "archetype": "Enforcer_CB", "overrides": { "duel": { "back_to_goal_bully": 1.46, "contact_win_mult": 1.36 } } },
+    "Riccardo Calafiori": { "team": "Arsenal", "archetype": "Enforcer_CB", "overrides": { "injury": { "symptom_risk_mult": { "symptomDamageLigament": 1.30 } } } },
+    "Jurrien Timber": { "team": "Arsenal", "archetype": "Pressing_Engine", "overrides": { "duel": { "contact_win_mult": 1.15 } } },
+    "Ben White": { "team": "Arsenal", "archetype": "Ironman_Playmaker", "overrides": { "duel": { "contact_win_mult": 1.10 } } },
+    "Declan Rice": { "team": "Arsenal", "archetype": "Pressing_Engine", "overrides": { "stamina_drain_mult": { "metabolism": 0.72, "defenceTired": 0.70 }, "duel": { "back_to_goal_bully": 1.24 } } },
+    "Mikel Merino": { "team": "Arsenal", "archetype": "Enforcer_CB", "overrides": { "stamina_drain_mult": { "speedTired": 0.96 } } },
+    "Thomas Partey": { "team": "Arsenal", "archetype": "Fragile_Creator", "overrides": { "duel": { "contact_win_mult": 1.18, "jostle_resist": 1.15 } } },
+    "Martin Odegaard": { "team": "Arsenal", "archetype": "Pressing_Engine", "overrides": { "stamina_drain_mult": { "dribbleTired": 0.80 }, "duel": { "balance_evasion": 1.18 } } },
+    "Bukayo Saka": { "team": "Arsenal", "archetype": "Low_Gravity_Dribbler", "overrides": { "duel": { "balance_evasion": 1.28, "jostle_resist": 0.95 }, "stamina_drain_mult": { "metabolism": 0.86 } } },
+    "Gabriel Martinelli": { "team": "Arsenal", "archetype": "Explosive_Sprinter", "overrides": { "stamina_drain_mult": { "defenceTired": 0.88 } } },
+    "Leandro Trossard": { "team": "Arsenal", "archetype": "Low_Gravity_Dribbler", "overrides": {} },
+    "Kai Havertz": { "team": "Arsenal", "archetype": "Pressing_Engine", "overrides": { "duel": { "back_to_goal_bully": 1.16 } } },
+    "Gabriel Jesus": { "team": "Arsenal", "archetype": "Fragile_Creator", "overrides": { "duel": { "balance_evasion": 1.20 } } },
+    "David Raya": { "team": "Arsenal", "archetype": "Balanced_Default", "overrides": {} },
+
+    "Levi Colwill": { "team": "Chelsea", "archetype": "Enforcer_CB", "overrides": { "duel": { "back_to_goal_bully": 1.32, "stagger_threshold": 1.22 } } },
+    "Wesley Fofana": { "team": "Chelsea", "archetype": "Enforcer_CB", "overrides": { "injury": { "severity_mult": { "levelDamageMiddle": 1.35 }, "symptom_risk_mult": { "symptomDamageLigament": 1.45 } } } },
+    "Tosin Adarabioyo": { "team": "Chelsea", "archetype": "Enforcer_CB", "overrides": { "duel": { "back_to_goal_bully": 1.38 } } },
+    "Reece James": { "team": "Chelsea", "archetype": "Fragile_Creator", "overrides": { "duel": { "contact_win_mult": 1.28, "back_to_goal_bully": 1.30 }, "injury": { "symptom_risk_mult": { "symptomDamageTearMuscle": 1.50 } } } },
+    "Malo Gusto": { "team": "Chelsea", "archetype": "Explosive_Sprinter", "overrides": { "stamina_drain_mult": { "defenceTired": 0.90 } } },
+    "Marc Cucurella": { "team": "Chelsea", "archetype": "Pressing_Engine", "overrides": { "duel": { "jostle_resist": 1.05 } } },
+    "Moises Caicedo": { "team": "Chelsea", "archetype": "Pressing_Engine", "overrides": { "stamina_drain_mult": { "defenceTired": 0.70, "contactTired": 0.85 }, "duel": { "back_to_goal_bully": 1.18 } } },
+    "Enzo Fernandez": { "team": "Chelsea", "archetype": "Ironman_Playmaker", "overrides": { "stamina_drain_mult": { "dribbleTired": 0.86 } } },
+    "Romeo Lavia": { "team": "Chelsea", "archetype": "Fragile_Creator", "overrides": { "duel": { "balance_evasion": 1.12 } } },
+    "Cole Palmer": { "team": "Chelsea", "archetype": "Low_Gravity_Dribbler", "overrides": { "duel": { "balance_evasion": 1.26, "back_to_goal_bully": 0.78 }, "stamina_drain_mult": { "metabolism": 0.88 } } },
+    "Pedro Neto": { "team": "Chelsea", "archetype": "Explosive_Sprinter", "overrides": { "injury": { "symptom_risk_mult": { "symptomDamageTearMuscle": 1.45 } } } },
+    "Noni Madueke": { "team": "Chelsea", "archetype": "Explosive_Sprinter", "overrides": { "duel": { "balance_evasion": 1.18 } } },
+    "Jadon Sancho": { "team": "Chelsea", "archetype": "Low_Gravity_Dribbler", "overrides": {} },
+    "Christopher Nkunku": { "team": "Chelsea", "archetype": "Fragile_Creator", "overrides": { "duel": { "balance_evasion": 1.22 } } },
+    "Nicolas Jackson": { "team": "Chelsea", "archetype": "Explosive_Sprinter", "overrides": { "duel": { "back_to_goal_bully": 1.16, "contact_win_mult": 1.10 } } },
+    "Robert Sanchez": { "team": "Chelsea", "archetype": "Balanced_Default", "overrides": {} }
+  }
+}
