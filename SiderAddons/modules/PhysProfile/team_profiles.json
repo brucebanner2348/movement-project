@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "notes": "Team-level pressing, tempo, and recovery modifiers applied on top of each player's physical archetype.",
+  "team_styles": {
+    "Balanced": {
+      "description": "Default balanced team conditioning.",
+      "drain_mult": { "dashTired": 1.00, "defenceTired": 1.00, "speedTired": 1.00, "contactTired": 1.00 },
+      "recovery_mult": 1.00,
+      "injury_load_mult": 1.00
+    },
+    "HighPress_Counter": {
+      "description": "Aggressive gegenpressing (e.g. Klopp/Flick/Atalanta): sharper late-game drain and elevated soft-tissue load.",
+      "drain_mult": { "dashTired": 1.14, "defenceTired": 1.18, "speedTired": 1.10, "contactTired": 1.08 },
+      "recovery_mult": 0.92,
+      "injury_load_mult": 1.16
+    },
+    "Possession_Control": {
+      "description": "Measured ball circulation (e.g. Guardiola/Barça): lower chasing drain, steady match-to-match freshness.",
+      "drain_mult": { "dashTired": 0.94, "defenceTired": 0.86, "speedTired": 0.94, "contactTired": 0.95 },
+      "recovery_mult": 1.08,
+      "injury_load_mult": 0.92
+    },
+    "LowBlock_Counter": {
+      "description": "Compact defensive block with sudden transition bursts.",
+      "drain_mult": { "dashTired": 1.08, "defenceTired": 0.92, "speedTired": 0.90, "contactTired": 1.10 },
+      "recovery_mult": 1.02,
+      "injury_load_mult": 0.98
+    },
+    "Physical_Direct": {
+      "description": "Heavy duel-focused style (second balls, aerials, shoulder battles).",
+      "drain_mult": { "dashTired": 1.02, "defenceTired": 1.04, "speedTired": 0.98, "contactTired": 1.18 },
+      "recovery_mult": 0.96,
+      "injury_load_mult": 1.10
+    }
+  }
+}

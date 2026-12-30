@@ -10,6 +10,13 @@ __pycache__/
 *.pyc
 # Allow LiveCPK and EDIT00000000 in this release
 !SiderAddons/livecpk/**
+!livecpk/**
+!livecpk_vanilla/**
 !save/EDIT00000000
 *.bin
+*.rar
 !SiderAddons/livecpk/**/*.bin
+!livecpk/**/*.bin
+!livecpk_vanilla/**/*.bin
+!tools/FHE_Edit_Converter/tools/decrypter21.exe
+!tools/FHE_Edit_Converter/tools/FL_key.bin

@@ -6,11 +6,11 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
+from array import array
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
-
-import numpy as np
 
 # Verified PES 2021 / FL26 / FL27 decrypted data.dat layout
 TACTICS_START = 0xA09880
@@ -36,8 +36,67 @@ TEAM_NAME_STRIDE = 588  # 0x24C
 TEAM_NAME_OFFSET = 104  # 70-byte UTF-8 name starting at +104
 
 
-def _rol32(x: np.ndarray, b: int) -> np.ndarray:
-    return (x << b) | (x >> (32 - b))
+def _rol32(x: int, b: int) -> int:
+    return ((x << b) | (x >> (32 - b))) & 0xFFFFFFFF
+
+
+def _mt19937_u32_stream(init_key: List[int], count: int) -> array:
+    """Pure-Python MT19937 matching numpy.random.RandomState(u32_seed).randint(0, 2**32, count, uint32)."""
+    n_state, m_state = 624, 397
+    matrix_a = 0x9908B0DF
+    upper_mask = 0x80000000
+    lower_mask = 0x7FFFFFFF
+    mask32 = 0xFFFFFFFF
+
+    mt = [0] * n_state
+    mt[0] = 19650218
+    for mti in range(1, n_state):
+        prev = mt[mti - 1]
+        mt[mti] = (1812433253 * (prev ^ (prev >> 30)) + mti) & mask32
+
+    i, j = 1, 0
+    key_len = len(init_key)
+    k = n_state if n_state > key_len else key_len
+    for _ in range(k):
+        prev = mt[i - 1]
+        mt[i] = ((mt[i] ^ ((prev ^ (prev >> 30)) * 1664525)) + init_key[j] + j) & mask32
+        i += 1
+        j += 1
+        if i >= n_state:
+            mt[0] = mt[n_state - 1]
+            i = 1
+        if j >= key_len:
+            j = 0
+    for _ in range(n_state - 1):
+        prev = mt[i - 1]
+        mt[i] = ((mt[i] ^ ((prev ^ (prev >> 30)) * 1566083941)) - i) & mask32
+        i += 1
+        if i >= n_state:
+            mt[0] = mt[n_state - 1]
+            i = 1
+    mt[0] = 0x80000000
+
+    out = array("I", [0]) * count
+    idx = n_state
+    for o in range(count):
+        if idx >= n_state:
+            for kk in range(n_state - m_state):
+                y = (mt[kk] & upper_mask) | (mt[kk + 1] & lower_mask)
+                mt[kk] = mt[kk + m_state] ^ (y >> 1) ^ (matrix_a if (y & 1) else 0)
+            for kk in range(n_state - m_state, n_state - 1):
+                y = (mt[kk] & upper_mask) | (mt[kk + 1] & lower_mask)
+                mt[kk] = mt[kk + (m_state - n_state)] ^ (y >> 1) ^ (matrix_a if (y & 1) else 0)
+            y = (mt[n_state - 1] & upper_mask) | (mt[0] & lower_mask)
+            mt[n_state - 1] = mt[m_state - 1] ^ (y >> 1) ^ (matrix_a if (y & 1) else 0)
+            idx = 0
+        y = mt[idx]
+        idx += 1
+        y ^= (y >> 11)
+        y ^= (y << 7) & 0x9D2C5680
+        y ^= (y << 15) & 0xEFC60000
+        y ^= (y >> 18)
+        out[o] = y & mask32
+    return out
 
 
 def _decrypt_with_exe(decrypter: Path, edit_path: Path, out_dir: Path, key_path: Optional[Path]) -> bool:
@@ -88,23 +147,35 @@ def pack_edit(original_edit_bytes: bytes, dec_dir: Path, data_dat: bytes) -> byt
     if size % 4 != 0:
         raise ValueError("data.dat size must be divisible by 4")
 
-    lanes = np.frombuffer((dec_dir / "encryptHeader.dat").read_bytes(), dtype="<u8").reshape(5, 8)
-    seed = np.bitwise_xor.reduce(lanes, axis=0) ^ np.uint64(2)
-    seq = np.random.RandomState(seed.view("<u4")).randint(0, 2**32, size // 4 + 4, dtype=np.uint32)
+    lanes = struct.unpack("<40Q", (dec_dir / "encryptHeader.dat").read_bytes())
+    seed64 = [lanes[c] ^ lanes[8 + c] ^ lanes[16 + c] ^ lanes[24 + c] ^ lanes[32 + c] ^ 2 for c in range(8)]
+    seed_u32 = list(struct.unpack("<16I", struct.pack("<8Q", *seed64)))
+    n_words = size // 4
+    seq = _mt19937_u32_stream(seed_u32, n_words + 4)
 
-    data = np.frombuffer(data_dat, dtype="<u4").copy()
-    data ^= seq[4:]
-    data ^= _rol32(seq[3:-1], 19)
-    data ^= _rol32(seq[2:-2], 26)
-    data ^= _rol32(seq[1:-3], 5)
-    data ^= _rol32(seq[:-4], 22)
-    flags = [0, 17, 11, 7]
-    rot_b = [22, 5, 26, 19]
+    data = array("I")
+    data.frombytes(data_dat)
+    if sys.byteorder != "little":
+        data.byteswap()
+    for i in range(n_words):
+        s4, s3, s2, s1, s0 = seq[i + 4], seq[i + 3], seq[i + 2], seq[i + 1], seq[i]
+        data[i] ^= (
+            s4
+            ^ (((s3 << 19) | (s3 >> 13)) & 0xFFFFFFFF)
+            ^ (((s2 << 26) | (s2 >> 6)) & 0xFFFFFFFF)
+            ^ (((s1 << 5) | (s1 >> 27)) & 0xFFFFFFFF)
+            ^ (((s0 << 22) | (s0 >> 10)) & 0xFFFFFFFF)
+        )
+    flags = (0, 17, 11, 7)
+    rot_b = (22, 5, 26, 19)
     for i in range(4):
         for k in range(i, 4):
             a = sum(flags[k - i + 1 : k + 1]) % 32
             b = rot_b[k - i]
-            data[i] ^= _rol32(seq[k], b) ^ _rol32(seq[k], a)
+            sk = seq[k]
+            data[i] ^= _rol32(sk, b) ^ _rol32(sk, a)
+    if sys.byteorder != "little":
+        data.byteswap()
 
     return original_edit_bytes[:offset] + data.tobytes() + original_edit_bytes[offset + size :]
 

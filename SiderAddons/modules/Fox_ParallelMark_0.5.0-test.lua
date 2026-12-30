@@ -1066,9 +1066,10 @@ local function steer(f,i,x,z,w,limit,reason)
 end
 -- A fast pass with no owner is not automatically a loose-ball contest.
 -- Respond locally to a low playable ball, never send a second player chasing it.
+-- Keep CBs (p.r==1) tightly leashed (<=4.5m) so loose-ball reaction never opens back-line holes.
 local function contest(f,s)
-    local x,z=f.x+f.vx*2,f.z+f.vz*2
-    if f.y>1.05 or f.speed>0.29 or math.abs(x)>52.4 or math.abs(z)>33.9 then
+    local x,z=f.x+f.vx*3.5,f.z+f.vz*3.5
+    if f.y>1.20 or f.speed>0.36 or math.abs(x)>52.4 or math.abs(z)>33.9 then
         S.chase[s]=nil return
     end
     local best,cost=nil,1e5
@@ -1076,7 +1077,8 @@ local function contest(f,s)
         local p=f.pos[i]
         local d=dist(p,x,z)
         local leaving=i==S.lastCarrier and f.t-S.owned<=7 and d>p.d+0.04
-        if not leaving and p.r>0 and d<7 and d<=p.d+0.28 then
+        local max_r=(p.r==1) and 4.5 or 9.5
+        if not leaving and p.r>0 and d<max_r and d<=p.d+0.45 then
             local v=d-(S.chase[s]==i and 0.65 or 0)
             if v<cost then best,cost=i,v end
         end
@@ -1086,7 +1088,8 @@ local function contest(f,s)
     local p=f.pos[best]
     local d=dist(p,x,z)
     if d<0.5 or (p.r==1 and d>4.5) then S.chase[s]=nil return end
-    local u=clamp((7-d)/3.8,0,1)
+    local span=(p.r==1) and 4.5 or 9.5
+    local u=clamp((span-d)/math.max(span-3.0,3.2),0,1)
     if u<0.08 then S.chase[s]=nil return end
     if S.chase[s]~=best then
         S.issued=S.issued+1
@@ -1100,7 +1103,8 @@ local function contest(f,s)
         end
     end
     S.chase[s]=best
-    steer(f,best,x,z,0.36+0.59*u,2+6*u,"loose")
+    local w=(p.r==1) and (0.36+0.59*u) or (0.50+0.48*u)
+    steer(f,best,x,z,w,2+6*u,"loose")
 end
 local function coverShadow(f,s,best,tx,tz,sign,u)
     local opp_first=(1-s)*11

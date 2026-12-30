@@ -4,7 +4,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$BundleFiles = @(
+$AllBundleFiles = @(
+    'Fox_Core.lua',
+    'Fox_FreeHeart.lua',
+    'Fox_Movement.lua',
+    'Fox_BallPhysics.lua',
+    'Fox_Control.lua',
+    'Fox_CameraLab.lua',
     'FoxEngine_PrecisionUnlocker.lua',
     'Fox_FreeHeartBundle.lua',
     'Fox_KickoffRoutine.lua',
@@ -12,27 +18,35 @@ $BundleFiles = @(
     'Fox_PhysicsLab.lua'
 )
 
-function Find-SiderDir {
-    $candidates = @(
-        'C:\Games\SP Football Life 2027\SiderAddons',
-        'D:\SP Football Life 2027\SiderAddons',
-        'C:\SP Football Life 2027\SiderAddons',
-        'C:\Program Files (x86)\Steam\steamapps\common\eFootball PES 2021\SiderAddons',
-        'D:\SteamLibrary\steamapps\common\eFootball PES 2021\SiderAddons',
-        'E:\SteamLibrary\steamapps\common\eFootball PES 2021\SiderAddons'
+function Find-AllSiderDirs {
+    $found = New-Object System.Collections.Generic.List[string]
+    $subPaths = @(
+        'Games\SP Football Life 2027\SiderAddons',
+        'SP Football Life 2027\SiderAddons',
+        'Games\SP Football Life 2026\SiderAddons',
+        'SP Football Life 2026\SiderAddons',
+        'Program Files (x86)\Steam\steamapps\common\eFootball PES 2021\SiderAddons',
+        'SteamLibrary\steamapps\common\eFootball PES 2021\SiderAddons',
+        'Games\eFootball PES 2021\SiderAddons'
     )
-    foreach ($c in $candidates) {
-        if (Test-Path (Join-Path $c 'sider.ini')) { return $c }
+    $drives = Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue | Where-Object { $_.Root -match '^[A-Z]:\\$' }
+    foreach ($d in $drives) {
+        foreach ($sub in $subPaths) {
+            $cand = Join-Path $d.Root $sub
+            if ((Test-Path (Join-Path $cand 'sider.ini')) -and -not $found.Contains($cand)) {
+                $found.Add($cand)
+            }
+        }
     }
-    return ""
+    return ,$found
 }
 
 if (-not $SiderDir) {
-    $found = Find-SiderDir
-    if ($found) {
-        Write-Host "Detected SiderAddons: $found" -ForegroundColor Cyan
+    $found = Find-AllSiderDirs
+    if ($found.Count -ge 1) {
+        Write-Host "Detected SiderAddons: $($found[0])" -ForegroundColor Cyan
         $ans = Read-Host "Press Enter to uninstall from here, or paste a different SiderAddons path"
-        $SiderDir = if ([string]::IsNullOrWhiteSpace($ans)) { $found } else { $ans.Trim().Trim('"') }
+        $SiderDir = if ([string]::IsNullOrWhiteSpace($ans)) { $found[0] } else { $ans.Trim().Trim('"') }
     } else {
         $SiderDir = (Read-Host "Paste full path to your SiderAddons folder (contains sider.ini)").Trim().Trim('"')
     }
@@ -44,7 +58,7 @@ if (-not (Test-Path $SiderIni)) {
     throw "sider.ini not found at: $SiderIni"
 }
 
-Write-Host "=== Movement Project 1.0 Uninstaller ===" -ForegroundColor Yellow
+Write-Host "=== Movement Project 2.0 Uninstaller ===" -ForegroundColor Yellow
 if ($DryRun) { Write-Host "MODE: DRY RUN (no files modified)" -ForegroundColor Yellow }
 
 $iniRaw = [System.IO.File]::ReadAllText($SiderIni)
@@ -54,11 +68,11 @@ $inBlock = $false
 $restored = 0
 
 foreach ($line in $lines) {
-    if ($line -match '^\s*;\s*>>>\s*FL27 Gameplay Overhaul\s*>>>') { $inBlock = $true; continue }
-    if ($line -match '^\s*;\s*<<<\s*FL27 Gameplay Overhaul\s*<<<') { $inBlock = $false; continue }
+    if ($line -match '^\s*;\s*>>>\s*(?:FL27 Gameplay Overhaul|Movement Project[^>]*)\s*>>>') { $inBlock = $true; continue }
+    if ($line -match '^\s*;\s*<<<\s*(?:FL27 Gameplay Overhaul|Movement Project[^<]*)\s*<<<') { $inBlock = $false; continue }
     if ($inBlock) { continue }
 
-    if ($line -match '^;\s*\[replaced by FL27 bundle\]\s*(.*)$') {
+    if ($line -match '^;\s*\[(?:replaced by FL27 bundle|MP disabled - conflict)\]\s*(.*)$') {
         $outLines.Add($Matches[1])
         $restored++
     } else {
@@ -67,9 +81,11 @@ foreach ($line in $lines) {
 }
 
 if (-not $DryRun) {
-    [System.IO.File]::WriteAllText($SiderIni, ($outLines -join "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
-    Write-Host "  [OK] Cleaned sider.ini (restored $restored legacy lines)."
-    foreach ($m in $BundleFiles) {
+    $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
+    Copy-Item $SiderIni (Join-Path $SiderDir "sider.ini.bak_mp_uninst_$stamp") -Force
+    [System.IO.File]::WriteAllText($SiderIni, ($outLines -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "  [OK] Cleaned sider.ini (restored $restored previously disabled line(s))."
+    foreach ($m in $AllBundleFiles) {
         $p = Join-Path $DstModDir $m
         if (Test-Path $p) {
             Remove-Item $p -Force
@@ -77,7 +93,7 @@ if (-not $DryRun) {
         }
     }
 } else {
-    Write-Host "  [DRY] Would clean sider.ini (restore $restored lines) and remove $($BundleFiles.Count) bundle files."
+    Write-Host "  [DRY] Would restore $restored lines and remove installed Movement Project modules."
 }
 
 Write-Host "Uninstall complete." -ForegroundColor Green

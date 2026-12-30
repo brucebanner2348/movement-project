@@ -1,0 +1,433 @@
+{
+  "schema_version": "1.1",
+  "notes": "Mapped directly to FL_2027.exe custom.stamina.* (9 buckets @ 0x141E801D0) and levelDamage*/symptomDamage* (@ 0x141E78EB0).",
+  "archetypes": {
+    "Balanced_Default": {
+      "description": "Baseline outfield footballer with neutral duel, stamina, and injury curves.",
+      "stamina_drain_mult": {
+        "contactTired": 1.0,
+        "dashTired": 1.0,
+        "defenceTired": 1.0,
+        "dribbleTired": 1.0,
+        "fallDownTired": 1.0,
+        "jostleTired": 1.0,
+        "metabolism": 1.0,
+        "speedTired": 1.0,
+        "staggerTired": 1.0
+      },
+      "duel": {
+        "contact_win_mult": 1.0,
+        "jostle_resist": 1.0,
+        "back_to_goal_bully": 1.0,
+        "balance_evasion": 1.0,
+        "stagger_threshold": 1.0
+      },
+      "injury": {
+        "fatigue_injury_threshold": 0.35,
+        "recovery_rate_mult": 1.0,
+        "severity_mult": {
+          "levelDamageMicro": 1.0,
+          "levelDamageMinor": 1.0,
+          "levelDamageMiddle": 1.0,
+          "levelDamageSerious": 1.0
+        },
+        "symptom_risk_mult": {
+          "symptomDamageBruise": 1.0,
+          "symptomDamageInflammation": 1.0,
+          "symptomDamageLaceration": 1.0,
+          "symptomDamageTearMuscle": 1.0,
+          "symptomDamageLigament": 1.0,
+          "symptomDamageFracture": 1.0
+        }
+      },
+      "base_recovery_days": {
+        "levelDamageMicro": [
+          1,
+          3
+        ],
+        "levelDamageMinor": [
+          5,
+          10
+        ],
+        "levelDamageMiddle": [
+          18,
+          35
+        ],
+        "levelDamageSerious": [
+          60,
+          150
+        ]
+      }
+    },
+    "Enforcer_CB": {
+      "description": "Tall, powerful stopper who bullies smaller attackers back-to-goal and shrugs off knocks.",
+      "stamina_drain_mult": {
+        "contactTired": 0.72,
+        "dashTired": 1.12,
+        "defenceTired": 0.9,
+        "dribbleTired": 1.15,
+        "fallDownTired": 0.8,
+        "jostleTired": 0.7,
+        "metabolism": 0.95,
+        "speedTired": 1.05,
+        "staggerTired": 0.75
+      },
+      "duel": {
+        "contact_win_mult": 1.32,
+        "jostle_resist": 1.35,
+        "back_to_goal_bully": 1.4,
+        "balance_evasion": 0.85,
+        "stagger_threshold": 1.3
+      },
+      "injury": {
+        "fatigue_injury_threshold": 0.3,
+        "recovery_rate_mult": 1.05,
+        "severity_mult": {
+          "levelDamageMicro": 0.8,
+          "levelDamageMinor": 0.85,
+          "levelDamageMiddle": 1.0,
+          "levelDamageSerious": 1.0
+        },
+        "symptom_risk_mult": {
+          "symptomDamageBruise": 0.75,
+          "symptomDamageInflammation": 0.9,
+          "symptomDamageLaceration": 0.9,
+          "symptomDamageTearMuscle": 1.15,
+          "symptomDamageLigament": 1.0,
+          "symptomDamageFracture": 0.85
+        }
+      },
+      "base_recovery_days": {
+        "levelDamageMicro": [
+          1,
+          2
+        ],
+        "levelDamageMinor": [
+          4,
+          8
+        ],
+        "levelDamageMiddle": [
+          16,
+          30
+        ],
+        "levelDamageSerious": [
+          55,
+          140
+        ]
+      }
+    },
+    "Pressing_Engine": {
+      "description": "Relentless box-to-box runner with exceptional aerobic base and fast turnaround between matches.",
+      "stamina_drain_mult": {
+        "contactTired": 0.92,
+        "dashTired": 0.76,
+        "defenceTired": 0.72,
+        "dribbleTired": 0.95,
+        "fallDownTired": 0.88,
+        "jostleTired": 0.9,
+        "metabolism": 0.74,
+        "speedTired": 0.72,
+        "staggerTired": 0.9
+      },
+      "duel": {
+        "contact_win_mult": 1.05,
+        "jostle_resist": 1.08,
+        "back_to_goal_bully": 1.02,
+        "balance_evasion": 1.08,
+        "stagger_threshold": 1.05
+      },
+      "injury": {
+        "fatigue_injury_threshold": 0.25,
+        "recovery_rate_mult": 1.25,
+        "severity_mult": {
+          "levelDamageMicro": 0.85,
+          "levelDamageMinor": 0.9,
+          "levelDamageMiddle": 0.9,
+          "levelDamageSerious": 0.9
+        },
+        "symptom_risk_mult": {
+          "symptomDamageBruise": 0.9,
+          "symptomDamageInflammation": 0.95,
+          "symptomDamageLaceration": 1.0,
+          "symptomDamageTearMuscle": 0.9,
+          "symptomDamageLigament": 0.95,
+          "symptomDamageFracture": 0.9
+        }
+      },
+      "base_recovery_days": {
+        "levelDamageMicro": [
+          1,
+          2
+        ],
+        "levelDamageMinor": [
+          4,
+          7
+        ],
+        "levelDamageMiddle": [
+          14,
+          28
+        ],
+        "levelDamageSerious": [
+          50,
+          125
+        ]
+      }
+    },
+    "Low_Gravity_Dribbler": {
+      "description": "Agile technical attacker who slips past tackles via balance, but gets bumped off when pinned by a big CB.",
+      "stamina_drain_mult": {
+        "contactTired": 1.25,
+        "dashTired": 1.02,
+        "defenceTired": 1.08,
+        "dribbleTired": 0.72,
+        "fallDownTired": 1.15,
+        "jostleTired": 1.28,
+        "metabolism": 0.96,
+        "speedTired": 0.95,
+        "staggerTired": 0.88
+      },
+      "duel": {
+        "contact_win_mult": 0.76,
+        "jostle_resist": 0.78,
+        "back_to_goal_bully": 0.7,
+        "balance_evasion": 1.32,
+        "stagger_threshold": 0.88
+      },
+      "injury": {
+        "fatigue_injury_threshold": 0.4,
+        "recovery_rate_mult": 0.98,
+        "severity_mult": {
+          "levelDamageMicro": 1.1,
+          "levelDamageMinor": 1.05,
+          "levelDamageMiddle": 1.05,
+          "levelDamageSerious": 1.0
+        },
+        "symptom_risk_mult": {
+          "symptomDamageBruise": 1.2,
+          "symptomDamageInflammation": 1.1,
+          "symptomDamageLaceration": 1.05,
+          "symptomDamageTearMuscle": 0.95,
+          "symptomDamageLigament": 1.1,
+          "symptomDamageFracture": 1.0
+        }
+      },
+      "base_recovery_days": {
+        "levelDamageMicro": [
+          1,
+          3
+        ],
+        "levelDamageMinor": [
+          5,
+          11
+        ],
+        "levelDamageMiddle": [
+          20,
+          38
+        ],
+        "levelDamageSerious": [
+          65,
+          160
+        ]
+      }
+    },
+    "Explosive_Sprinter": {
+      "description": "Elite acceleration and repeat-sprint threat; high hamstring/muscle-tear risk when pushing tired late.",
+      "stamina_drain_mult": {
+        "contactTired": 1.05,
+        "dashTired": 0.82,
+        "defenceTired": 1.05,
+        "dribbleTired": 0.92,
+        "fallDownTired": 1.05,
+        "jostleTired": 1.08,
+        "metabolism": 1.02,
+        "speedTired": 0.94,
+        "staggerTired": 1.0
+      },
+      "duel": {
+        "contact_win_mult": 0.95,
+        "jostle_resist": 0.94,
+        "back_to_goal_bully": 0.9,
+        "balance_evasion": 1.14,
+        "stagger_threshold": 0.98
+      },
+      "injury": {
+        "fatigue_injury_threshold": 0.45,
+        "recovery_rate_mult": 0.95,
+        "severity_mult": {
+          "levelDamageMicro": 1.05,
+          "levelDamageMinor": 1.15,
+          "levelDamageMiddle": 1.2,
+          "levelDamageSerious": 1.05
+        },
+        "symptom_risk_mult": {
+          "symptomDamageBruise": 0.95,
+          "symptomDamageInflammation": 1.15,
+          "symptomDamageLaceration": 1.0,
+          "symptomDamageTearMuscle": 1.45,
+          "symptomDamageLigament": 1.15,
+          "symptomDamageFracture": 0.95
+        }
+      },
+      "base_recovery_days": {
+        "levelDamageMicro": [
+          2,
+          4
+        ],
+        "levelDamageMinor": [
+          6,
+          14
+        ],
+        "levelDamageMiddle": [
+          22,
+          42
+        ],
+        "levelDamageSerious": [
+          70,
+          170
+        ]
+      }
+    },
+    "Fragile_Creator": {
+      "description": "High-flair creator who avoids contact and carries elevated injury sensitivity under cumulative load.",
+      "stamina_drain_mult": {
+        "contactTired": 1.32,
+        "dashTired": 1.08,
+        "defenceTired": 1.15,
+        "dribbleTired": 0.85,
+        "fallDownTired": 1.25,
+        "jostleTired": 1.35,
+        "metabolism": 1.04,
+        "speedTired": 1.02,
+        "staggerTired": 1.15
+      },
+      "duel": {
+        "contact_win_mult": 0.7,
+        "jostle_resist": 0.72,
+        "back_to_goal_bully": 0.65,
+        "balance_evasion": 1.18,
+        "stagger_threshold": 0.78
+      },
+      "injury": {
+        "fatigue_injury_threshold": 0.52,
+        "recovery_rate_mult": 0.8,
+        "severity_mult": {
+          "levelDamageMicro": 1.3,
+          "levelDamageMinor": 1.35,
+          "levelDamageMiddle": 1.3,
+          "levelDamageSerious": 1.2
+        },
+        "symptom_risk_mult": {
+          "symptomDamageBruise": 1.3,
+          "symptomDamageInflammation": 1.35,
+          "symptomDamageLaceration": 1.1,
+          "symptomDamageTearMuscle": 1.35,
+          "symptomDamageLigament": 1.35,
+          "symptomDamageFracture": 1.15
+        }
+      },
+      "base_recovery_days": {
+        "levelDamageMicro": [
+          2,
+          5
+        ],
+        "levelDamageMinor": [
+          8,
+          16
+        ],
+        "levelDamageMiddle": [
+          28,
+          56
+        ],
+        "levelDamageSerious": [
+          85,
+          210
+        ]
+      }
+    },
+    "Ironman_Playmaker": {
+      "description": "Calm, positionally smart controller with minimal wasted running and elite durability.",
+      "stamina_drain_mult": {
+        "contactTired": 1.1,
+        "dashTired": 1.08,
+        "defenceTired": 0.96,
+        "dribbleTired": 0.88,
+        "fallDownTired": 1.05,
+        "jostleTired": 1.1,
+        "metabolism": 0.82,
+        "speedTired": 0.92,
+        "staggerTired": 0.95
+      },
+      "duel": {
+        "contact_win_mult": 0.9,
+        "jostle_resist": 0.92,
+        "back_to_goal_bully": 0.88,
+        "balance_evasion": 1.1,
+        "stagger_threshold": 0.95
+      },
+      "injury": {
+        "fatigue_injury_threshold": 0.28,
+        "recovery_rate_mult": 1.15,
+        "severity_mult": {
+          "levelDamageMicro": 0.75,
+          "levelDamageMinor": 0.75,
+          "levelDamageMiddle": 0.8,
+          "levelDamageSerious": 0.8
+        },
+        "symptom_risk_mult": {
+          "symptomDamageBruise": 0.8,
+          "symptomDamageInflammation": 0.85,
+          "symptomDamageLaceration": 0.9,
+          "symptomDamageTearMuscle": 0.78,
+          "symptomDamageLigament": 0.82,
+          "symptomDamageFracture": 0.85
+        }
+      },
+      "base_recovery_days": {
+        "levelDamageMicro": [
+          1,
+          2
+        ],
+        "levelDamageMinor": [
+          4,
+          7
+        ],
+        "levelDamageMiddle": [
+          14,
+          28
+        ],
+        "levelDamageSerious": [
+          50,
+          125
+        ]
+      }
+    }
+  },
+  "role_overrides": {
+    "2": {
+      "name": "Modern_Fullback_LB",
+      "note": "Role-level endurance floor so LB/LWB lasts 90' without maxing EDIT stamina to 99.",
+      "stamina_drain_cap": {
+        "metabolism": 0.72,
+        "dashTired": 0.68,
+        "speedTired": 0.7,
+        "defenceTired": 0.72,
+        "defenceTiredOwnSide": 0.7,
+        "dribbleTired": 0.82
+      },
+      "recovery_rate_mult_floor": 1.18
+    },
+    "3": {
+      "name": "Modern_Fullback_RB",
+      "note": "Role-level endurance floor so RB/RWB lasts 90' without maxing EDIT stamina to 99.",
+      "stamina_drain_cap": {
+        "metabolism": 0.72,
+        "dashTired": 0.68,
+        "speedTired": 0.7,
+        "defenceTired": 0.72,
+        "defenceTiredOwnSide": 0.7,
+        "dribbleTired": 0.82
+      },
+      "recovery_rate_mult_floor": 1.18
+    }
+  }
+}

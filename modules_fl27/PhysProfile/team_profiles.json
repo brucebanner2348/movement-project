@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.1",
+  "notes": "Team-level pressing, tempo, and recovery modifiers mapped to all 9 FL_2027.exe custom.stamina.* buckets (0x1E801D0). Possession teams stay fresher than counter/high-press sides.",
+  "team_styles": {
+    "Balanced": {
+      "description": "Default balanced team conditioning.",
+      "drain_mult": {
+        "metabolism": 1.0,
+        "dashTired": 1.0,
+        "speedTired": 1.0,
+        "defenceTired": 1.0,
+        "defenceTiredOwnSide": 1.0,
+        "dribbleTired": 1.0,
+        "contactTired": 1.0,
+        "jostleTired": 1.0,
+        "fallDownTired": 1.0,
+        "staggerTired": 1.0
+      },
+      "recovery_mult": 1.0,
+      "injury_load_mult": 1.0
+    },
+    "Possession_Control": {
+      "description": "Measured ball circulation (Guardiola/Barca/Arsenal control): ball does the work -> lowest dribble/metabolism/speed drain and fastest recovery.",
+      "drain_mult": {
+        "metabolism": 0.8,
+        "dashTired": 0.84,
+        "speedTired": 0.82,
+        "defenceTired": 0.84,
+        "defenceTiredOwnSide": 0.8,
+        "dribbleTired": 0.68,
+        "contactTired": 0.94,
+        "jostleTired": 0.94,
+        "fallDownTired": 0.92,
+        "staggerTired": 0.9
+      },
+      "recovery_mult": 1.12,
+      "injury_load_mult": 0.9
+    },
+    "LowBlock_Counter": {
+      "description": "Compact block absorbing pressure then exploding on transitions: higher chasing/recovery-sprint drain than possession control.",
+      "drain_mult": {
+        "metabolism": 1.02,
+        "dashTired": 1.2,
+        "speedTired": 1.06,
+        "defenceTired": 1.12,
+        "defenceTiredOwnSide": 1.04,
+        "dribbleTired": 1.06,
+        "contactTired": 1.12,
+        "jostleTired": 1.1,
+        "fallDownTired": 1.08,
+        "staggerTired": 1.06
+      },
+      "recovery_mult": 0.96,
+      "injury_load_mult": 1.04
+    },
+    "HighPress_Counter": {
+      "description": "Aggressive gegenpressing & rapid vertical transitions (Klopp/Flick/Atalanta): highest overall match drain and soft-tissue load.",
+      "drain_mult": {
+        "metabolism": 1.08,
+        "dashTired": 1.22,
+        "speedTired": 1.14,
+        "defenceTired": 1.22,
+        "defenceTiredOwnSide": 1.14,
+        "dribbleTired": 1.04,
+        "contactTired": 1.12,
+        "jostleTired": 1.12,
+        "fallDownTired": 1.1,
+        "staggerTired": 1.08
+      },
+      "recovery_mult": 0.88,
+      "injury_load_mult": 1.18
+    },
+    "Physical_Direct": {
+      "description": "Heavy duel-focused style (second balls, aerials, shoulder battles): elevated contact/jostle/burst drain.",
+      "drain_mult": {
+        "metabolism": 1.04,
+        "dashTired": 1.08,
+        "speedTired": 1.02,
+        "defenceTired": 1.06,
+        "defenceTiredOwnSide": 1.04,
+        "dribbleTired": 1.05,
+        "contactTired": 1.2,
+        "jostleTired": 1.2,
+        "fallDownTired": 1.16,
+        "staggerTired": 1.14
+      },
+      "recovery_mult": 0.94,
+      "injury_load_mult": 1.12
+    }
+  }
+}

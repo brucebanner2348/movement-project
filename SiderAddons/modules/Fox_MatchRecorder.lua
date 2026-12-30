@@ -1,8 +1,13 @@
 -- FL27 EF263E8533D7. Standalone Sider recorder. No game writes.
-local M={version="1.2"}
+-- v1.3: adds animation-mod telemetry (p*_y height for sink/float checks,
+--       ball_touch event, pot_owner, ball_spd) + PhysProfile/stamina hook
+--       (set cfg.stamina_off once PlayerMatch stamina float offset is locked).
+local M={version="1.3"}
 -- Edit these switches to change capture. Any track can be disabled.
 local cfg={enabled=true, stride=6, stoppage_stride=2, stop_minute=0, positions=true, ball=true,
-           roles=true, tactics=true, flush_rows=10, limit_matches=100}
+           roles=true, tactics=true, anim_diag=true, stamina_off=nil,
+           build_tag="mp1.2_raw19_18+optAv2+phys0.1",
+           flush_rows=10, limit_matches=100}
 local ffi=_G.ffi or ffi
 local guard=pcall or _G.pcall or function(f,...) return true,f(...) end
 local base=0x140000000
@@ -20,6 +25,7 @@ local function integer(buf,off,kind)
     return tonumber(memory.unpack(kind or "i32",buf:sub(off+1,off+(kind=="i64" and 8 or 4))))
 end
 local function num(p) return integer(read(p,4),0) end
+local function flt(p) return integer(read(p,4),0,"f") end
 local function ptr(p) return integer(read(p,8),0,"i64") end
 local function valid(v) return v and v>=65536 and v<0x7ffffffff000 end
 local function body(m,off,vt,bias,team)
@@ -75,8 +81,6 @@ local function roles(t)
     end
     return {}
 end
--- FHE 3.7 slots are optional. Require the exact jump, code prefix, matching
--- team and match pointers, and the same freshness window used by FHE.
 local function find_slots()
     local a=base+env.i35
     local j=read(a,7)
@@ -112,6 +116,7 @@ track(cfg.ball,{"owner","ball_x","ball_z","ball_y"},function(f,row)
     local b=body(f.m,0x28,env.ball_vt,4)
     local id=ai and num(ai+0x2601c)
     local x,z,y=vec(b and b+0x88)
+    f.ai,f.b,f.bx,f.bz,f.by=ai,b,x,z,y
     add(row,id==255 and id or bounded(id,21))
     add(row,metres(x)) add(row,metres(z)) add(row,metres(y))
 end)
@@ -119,21 +124,41 @@ local pcols={}
 for i=0,21 do
     if cfg.roles then add(pcols,"p"..i.."_role") end
     add(pcols,"p"..i.."_x") add(pcols,"p"..i.."_z")
+    if cfg.anim_diag then add(pcols,"p"..i.."_y") end
+    if cfg.stamina_off then add(pcols,"p"..i.."_stam") end
 end
 track(cfg.positions,pcols,function(f,row)
     for i=0,1 do
         local a=roles(f[i])
         for j=0,10 do
             local p=body(f.m,0x1dc0+(i*11+j)*40,env.pm_vt,4)
-            local x,z=vec(p and p+0x55c)
+            local x,z,y=vec(p and p+0x55c)
             if cfg.roles then add(row,a[j]) end
             add(row,metres(x)) add(row,metres(z))
+            if cfg.anim_diag then add(row,metres(y)) end
+            if cfg.stamina_off then
+                local sv=p and flt(p+cfg.stamina_off)
+                add(row,(sv and sv>=0 and sv<=1.01) and metres(sv) or "")
+            end
             if x then f.count=f.count+1 end
         end
     end
 end)
+-- Animation & loose-ball diagnostic track (zero overhead, reuses f.ai/f.b)
+track(cfg.anim_diag,{"pot_owner","ball_touch","ball_spd"},function(f,row)
+    local pot=f.ai and num(f.ai+0x2483c)
+    local touch=f.b and num(f.b+0x290c)
+    local spd=""
+    if session and session.bx and f.bx and f.tick and session.last and f.tick>session.last then
+        local dt=f.tick-session.last
+        local dx,dz=f.bx-session.bx,f.bz-session.bz
+        spd=metres(math.sqrt(dx*dx+dz*dz)/dt)
+    end
+    add(row,pot==255 and pot or bounded(pot,21))
+    add(row,touch or "")
+    add(row,spd)
+end)
 -- Preserve existing column offsets. State 1 is the previous open-play filter.
--- Other states can include replays and transitions as well as restarts.
 add(cols,"play_state")
 add(cols,"sample_frame")
 local frame=0
@@ -145,8 +170,6 @@ local function finish(why)
     s.file:close()
     log(string.format("Recorder %s %s rows=%d retries=%d partial=%d",s.name,why,s.rows,s.missed,s.partial))
 end
--- Resolve the output from Sider itself, never the process working directory.
--- Create the directory once at initialization, without launching a shell.
 local function prepare_output(ctx)
     local root=ctx.sider_dir:gsub("[\\/]+$","")
     if root=="" then return false,"empty Sider directory" end
@@ -184,6 +207,8 @@ local function start(f)
             end
             started=started+1
             session={file=h,name=name,mi=f.mi,m=f.m,home=f.home,away=f.away,rows=0,missed=0,partial=0}
+            -- Metadata comment line records exact build tag & stamina probe offset
+            h:write(string.format("#meta,ver=%s,build=%s,stamina_off=%s\n",M.version,cfg.build_tag,tostring(cfg.stamina_off or "none")))
             if not h:write(table.concat(cols,",").."\n") then finish("disk") dead=true return end
             h:flush()
             slots=cfg.tactics and find_slots()
@@ -247,6 +272,7 @@ local function sample(ctx)
     if cfg.positions and f.count<22 then s.partial=s.partial+1 end
     s.rows,s.last,s.key,s.period=s.rows+1,tick,key,st.period
     s.state,s.probe,s.snapshot=state,frame,snapshot
+    s.bx,s.bz=f.bx,f.bz
     if regular then s.due=tick+(state==1 and cfg.stride or cfg.stoppage_stride) end
     if s.rows==1 or s.rows%cfg.flush_rows==0 or not regular then s.file:flush() end
 end
@@ -259,7 +285,7 @@ function M.set_teams(ctx,h,a) finish("teams") end
 function M.overlay_on(ctx)
     if dead then return "Match Recorder | stopped (see sider.log)" end
     if not session then return "Match Recorder | waiting for play" end
-    return string.format("Match Recorder | %s | %d samples | %d partial | %d retries",session.name,session.rows,session.partial,session.missed)
+    return string.format("Match Recorder v%s | %s | %d samples | %d partial | %d retries",M.version,session.name,session.rows,session.partial,session.missed)
 end
 local function setup(ctx)
     if not ffi and require then ffi=require("ffi") end
@@ -269,7 +295,6 @@ local function setup(ctx)
     local proc=ffi.cast("void*",-1)
     local buf=ffi.new("uint8_t[256]")
     local n=ffi.new("size_t[1]")
-    -- Safe, read-only copy from this process. A stale pointer returns no sample.
     read=function(p,len)
         if valid(p) and len>0 and len<=256 and rpm(proc,ffi.cast("void*",p),buf,len,n)~=0 and n[0]==len then
             return ffi.string(buf,len)
@@ -297,6 +322,6 @@ function M.init(ctx)
     ctx.register("set_teams",M.set_teams)
     ctx.register("display_frame",M.display_frame)
     ctx.register("overlay_on",M.overlay_on)
-    if not dead then log("Match Recorder 1.2 ready ["..env.label.."] (including stoppages)") end
+    if not dead then log("Match Recorder v"..M.version.." ready ["..env.label.."] (anim_diag + stamina hook)") end
 end
 return M

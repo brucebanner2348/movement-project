@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "notes": "Seeded real-life player physical profiles. Key by player name (or FL27 player_id string once exported). Expand with local LLM.",
+  "players": {
+    "Antonio Rudiger": { "archetype": "Enforcer_CB", "overrides": { "duel": { "back_to_goal_bully": 1.45, "contact_win_mult": 1.35 } } },
+    "Virgil van Dijk": { "archetype": "Enforcer_CB", "overrides": { "duel": { "jostle_resist": 1.40, "stagger_threshold": 1.35 } } },
+    "Ronald Araujo": { "archetype": "Enforcer_CB", "overrides": { "injury": { "symptom_risk_mult": { "symptomDamageTearMuscle": 1.35 } } } },
+    "Erling Haaland": { "archetype": "Enforcer_CB", "overrides": { "stamina_drain_mult": { "dashTired": 0.86 }, "duel": { "back_to_goal_bully": 1.38 } } },
+    "N'Golo Kante": { "archetype": "Pressing_Engine", "overrides": { "stamina_drain_mult": { "metabolism": 0.72, "defenceTired": 0.68 } } },
+    "Federico Valverde": { "archetype": "Pressing_Engine", "overrides": { "stamina_drain_mult": { "dashTired": 0.80, "speedTired": 0.74 } } },
+    "Lionel Messi": { "archetype": "Low_Gravity_Dribbler", "overrides": { "duel": { "balance_evasion": 1.40 } } },
+    "Pedri": { "archetype": "Low_Gravity_Dribbler", "overrides": { "injury": { "symptom_risk_mult": { "symptomDamageTearMuscle": 1.25 } } } },
+    "Jamal Musiala": { "archetype": "Low_Gravity_Dribbler", "overrides": {} },
+    "Kylian Mbappe": { "archetype": "Explosive_Sprinter", "overrides": { "stamina_drain_mult": { "dashTired": 0.78 } } },
+    "Vinicius Junior": { "archetype": "Explosive_Sprinter", "overrides": { "duel": { "balance_evasion": 1.18 } } },
+    "Achraf Hakimi": { "archetype": "Explosive_Sprinter", "overrides": { "stamina_drain_mult": { "speedTired": 0.86 } } },
+    "Neymar": { "archetype": "Fragile_Creator", "overrides": {} },
+    "Ousmane Dembele": { "archetype": "Fragile_Creator", "overrides": { "stamina_drain_mult": { "dashTired": 0.86 }, "injury": { "symptom_risk_mult": { "symptomDamageTearMuscle": 1.50 } } } },
+    "Luka Modric": { "archetype": "Ironman_Playmaker", "overrides": { "stamina_drain_mult": { "metabolism": 0.80 } } },
+    "Toni Kroos": { "archetype": "Ironman_Playmaker", "overrides": { "injury": { "recovery_rate_mult": 1.20 } } },
+    "Bruno Fernandes": { "archetype": "Ironman_Playmaker", "overrides": { "stamina_drain_mult": { "defenceTired": 0.88 } } }
+  }
+}

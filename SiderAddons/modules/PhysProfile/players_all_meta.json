@@ -1,0 +1,28 @@
+{
+  "schema_version": "2.0",
+  "generated": "2026-12-26",
+  "latest_injury_date": "2026-09-28",
+  "players_total": 57856,
+  "curated_players": 31,
+  "teams_total": 1251,
+  "fl27_edit_teams_matched": 427,
+  "fl27_edit_teams_total": 745,
+  "archetypes": {
+    "Balanced_Default": 16289,
+    "Pressing_Engine": 14119,
+    "Explosive_Sprinter": 11405,
+    "Enforcer_CB": 9651,
+    "Low_Gravity_Dribbler": 4229,
+    "Fragile_Creator": 1350,
+    "Ironman_Playmaker": 813
+  },
+  "team_styles": {
+    "Possession_Control": 460,
+    "LowBlock_Counter": 300,
+    "Physical_Direct": 278,
+    "Balanced": 127,
+    "HighPress_Counter": 86
+  },
+  "tsv_bytes": 9659109,
+  "teams_json_bytes": 135460
+}
